@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Bot, ChevronRight, CircleHelp, RotateCcw, Undo2, Users } from 'lucide-react';
 import { Board, createBoard, getWinner, Player } from './engine';
+import { chooseAiMove, Difficulty } from './ai';
 
 const previewMoves: Array<[number, number, Player]> = [
   [5, 5, 'black'], [5, 6, 'white'], [6, 6, 'black'], [4, 5, 'white'],
@@ -32,7 +33,8 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
   const [history, setHistory] = useState<Array<{ row: number; col: number; player: Player }>>([]);
   const [winner, setWinner] = useState<Player | null>(null);
   const [winningCells, setWinningCells] = useState<string[]>([]);
-  const [mode, setMode] = useState<'local' | 'ai'>(initialMode);
+  const [mode] = useState<'local' | 'ai'>(initialMode);
+  const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [setupOpen, setSetupOpen] = useState(true);
   const [draw, setDraw] = useState(false);
 
@@ -65,12 +67,23 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
   }
   function undo() {
     if (!history.length) return;
-    const last = history[history.length - 1];
-    const next = board.map(line => [...line]); next[last.row][last.col] = null;
-    setBoard(next); setHistory(history.slice(0, -1)); setTurn(last.player); setWinner(null); setDraw(false); setWinningCells([]);
+    const count = mode === 'ai' && history.length > 1 ? 2 : 1;
+    const next = board.map(line => [...line]);
+    const removed = history.slice(-count);
+    removed.forEach(move => { next[move.row][move.col] = null; });
+    setBoard(next); setHistory(history.slice(0, -count)); setTurn(removed[0].player); setWinner(null); setDraw(false); setWinningCells([]);
   }
+  useEffect(() => {
+    if (mode !== 'ai' || turn !== 'white' || winner || draw) return;
+    const timer = window.setTimeout(() => {
+      const [row, col] = chooseAiMove(board, 'white', difficulty);
+      place(row, col);
+    }, 320);
+    return () => window.clearTimeout(timer);
+  }, [board, turn, mode, winner, draw, difficulty]);
+
   return <main className="game-page">
-    <header className="game-header"><button className="back-button" onClick={onExit}><ArrowLeft size={16}/> Back to Fivefold</button><Brand /><span className="game-mode-label">{mode === 'local' ? 'LOCAL TWO PLAYER' : 'AI MODE · COMING SOON'}</span></header>
+    <header className="game-header"><button className="back-button" onClick={onExit}><ArrowLeft size={16}/> Back to Fivefold</button><Brand /><span className="game-mode-label">{mode === 'local' ? 'LOCAL TWO PLAYER' : 'YOU VS FIVEFOLD AI'}</span></header>
     <section className="game-layout">
       <div className="game-intro"><div className="eyebrow">THE BOARD IS YOURS</div><h1>Make your<br/><em>next move.</em></h1><p>Connect five or more stones in a line. Horizontal, vertical, or diagonal.</p>
         <div className="game-settings"><label>BOARD SIZE</label><div className="segmented">{[15,19].map(n => <button key={n} className={size === n ? 'selected' : ''} onClick={() => chooseSize(n)}>{n} × {n}</button>)}</div><label>FIRST PLAYER</label><div className="segmented"><button className={starting === 'black' ? 'selected' : ''} onClick={() => chooseStarting('black')}>● Black</button><button className={starting === 'white' ? 'selected' : ''} onClick={() => chooseStarting('white')}>○ White</button></div></div>
@@ -78,14 +91,14 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
         <button className="setup-link" onClick={() => setSetupOpen(!setupOpen)}>{setupOpen ? 'Hide' : 'Show'} game settings</button>
       </div>
       <div className="game-board-panel">
-        <div className="game-status"><div className="status-player"><i className={winner || (draw ? '' : turn)} />{winner ? (winner === 'black' ? 'Black wins!' : 'White wins!') : draw ? 'Draw game' : (turn === 'black' ? 'Black' : 'White') + ' to move'}</div><span>{history.length} / {size * size} MOVES</span></div>
+        <div className="game-status"><div className="status-player"><i className={winner || (draw ? '' : turn)} />{winner ? (winner === 'black' ? (mode === 'ai' ? 'You win!' : 'Black wins!') : (mode === 'ai' ? 'Fivefold AI wins!' : 'White wins!')) : draw ? 'Draw game' : (mode === 'ai' ? (turn === 'black' ? 'Your turn' : 'Fivefold is thinking…') : (turn === 'black' ? 'Black' : 'White') + ' to move')}</div><span>{history.length} / {size * size} MOVES</span></div>
         {winner && <div className="winner-banner">Five in a row. Well played.</div>}
         {draw && <div className="winner-banner">The board is full. It’s a draw.</div>}
-        <div className="game-board-scroll"><div className="game-board" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`, backgroundSize: `calc(100% / ${size - 1}) calc(100% / ${size - 1})` }} role="grid" aria-label={`${size} by ${size} Gomoku board`}>{board.map((line,r) => line.map((cell,c) => <button key={r + ':' + c} className="game-point" role="gridcell" aria-label={`Row ${r+1}, column ${c+1}${cell ? ', ' + cell : ', empty'}`} disabled={!!winner || draw || !!cell} onClick={() => place(r,c)}>{cell && <i className={`stone ${cell} ${winningCells.includes(r+':'+c) ? 'winning' : ''}`} />}</button>))}</div></div>
+        <div className="game-board-scroll"><div className="game-board" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`, backgroundSize: `calc(100% / ${size - 1}) calc(100% / ${size - 1})` }} role="grid" aria-label={`${size} by ${size} Gomoku board`}>{board.map((line,r) => line.map((cell,c) => <button key={r + ':' + c} className="game-point" role="gridcell" aria-label={`Row ${r+1}, column ${c+1}${cell ? ', ' + cell : ', empty'}`} disabled={!!winner || draw || !!cell || (mode === 'ai' && turn === 'white')} onClick={() => place(r,c)}>{cell && <i className={`stone ${cell} ${winningCells.includes(r+':'+c) ? 'winning' : ''}`} />}</button>))}</div></div>
         <div className="game-legend"><span><i className="black"/> BLACK</span><span><i className="white"/> WHITE</span><span>FREESTYLE · 5 OR MORE</span></div>
       </div>
     </section>
-    {setupOpen && <div className="setup-note"><strong>Game setup</strong><span>Choose a board size and who moves first. Changes start a fresh game. AI play is coming in a later update; local two-player mode is ready now.</span><button onClick={() => setSetupOpen(false)}>Got it</button></div>}
+    {setupOpen && <div className="setup-note"><strong>Game setup</strong><span>Choose a board size and who moves first. Changes start a fresh game. You play Black and Fivefold AI plays White. Choose the first player and difficulty; changing settings starts a fresh game.</span><button onClick={() => setSetupOpen(false)}>Got it</button></div>}
   </main>;
 }
 
