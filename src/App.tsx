@@ -87,7 +87,7 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
     <section className="game-layout">
       <div className="game-intro"><div className="eyebrow">THE BOARD IS YOURS</div><h1>Make your<br/><em>next move.</em></h1><p>Connect five or more stones in a line. Horizontal, vertical, or diagonal.</p>
         <div className="game-settings"><label>BOARD SIZE</label><div className="segmented">{[15,19].map(n => <button key={n} className={size === n ? 'selected' : ''} onClick={() => chooseSize(n)}>{n} × {n}</button>)}</div><label>FIRST PLAYER</label><div className="segmented"><button className={starting === 'black' ? 'selected' : ''} onClick={() => chooseStarting('black')}>● Black</button><button className={starting === 'white' ? 'selected' : ''} onClick={() => chooseStarting('white')}>○ White</button></div>{mode === 'ai' && <><label>AI DIFFICULTY</label><div className="segmented">{(['easy', 'medium', 'hard'] as Difficulty[]).map(level => <button key={level} className={difficulty === level ? 'selected' : ''} onClick={() => setDifficulty(level)}>{level[0].toUpperCase() + level.slice(1)}</button>)}</div></>}</div>
-        <div className="game-controls"><button onClick={undo} disabled={!history.length || !!winner || draw}><Undo2 size={15}/> Undo move</button><button onClick={() => reset()}><RotateCcw size={15}/> Restart</button></div>
+        <div className="game-controls"><button onClick={undo} disabled={!history.length}><Undo2 size={15}/> Undo move</button><button onClick={() => reset()}><RotateCcw size={15}/> Restart</button></div>
         <button className="setup-link" onClick={() => setSetupOpen(!setupOpen)}>{setupOpen ? 'Hide' : 'Show'} game settings</button>
       </div>
       <div className="game-board-panel">
@@ -98,7 +98,7 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
         <div className="game-legend"><span><i className="black"/> BLACK</span><span><i className="white"/> WHITE</span><span>FREESTYLE · 5 OR MORE</span></div>
       </div>
     </section>
-    {setupOpen && <div className="setup-note"><strong>Game setup</strong><span>Choose a board size and who moves first. Changes start a fresh game. You play Black and Fivefold AI plays White. Choose the first player and difficulty; changing settings starts a fresh game.</span><button onClick={() => setSetupOpen(false)}>Got it</button></div>}
+    {setupOpen && <div className="setup-note"><strong>Game setup</strong><span>Choose a board size and who moves first. Changes start a fresh game. You are Black and Fivefold AI is White. Choose who moves first and set the AI difficulty; changing the board or first player starts a fresh game.</span><button onClick={() => setSetupOpen(false)}>Got it</button></div>}
   </main>;
 }
 
