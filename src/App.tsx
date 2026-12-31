@@ -1,61 +1,103 @@
 import { useState } from 'react';
-import { ArrowUpRight, Bot, ChevronRight, CircleHelp, Users } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, Bot, ChevronRight, CircleHelp, RotateCcw, Undo2, Users } from 'lucide-react';
+import { Board, Cell, createBoard, getWinner, Player } from './engine';
 
-const previewMoves: Array<[number, number, 'black' | 'white']> = [
+const previewMoves: Array<[number, number, Player]> = [
   [5, 5, 'black'], [5, 6, 'white'], [6, 6, 'black'], [4, 5, 'white'],
   [6, 5, 'black'], [4, 6, 'white'], [7, 5, 'black'], [3, 7, 'white'],
   [8, 5, 'black'], [7, 6, 'white'], [5, 4, 'black'], [6, 4, 'white'],
 ];
 
 function Brand() {
-  return <a className="brand" href="#" aria-label="Fivefold home">
-    <span className="brand-mark" aria-hidden="true">
-      {Array.from({ length: 5 }, (_, i) => <i className={i === 4 ? 'copper' : ''} key={i} />)}
-    </span>
-    <span>FIVEFOLD</span>
-  </a>;
+  return <a className="brand" href="#" aria-label="Fivefold home"><span className="brand-mark" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <i className={i === 4 ? 'copper' : ''} key={i} />)}</span><span>FIVEFOLD</span></a>;
 }
 
 function BoardPreview() {
   const [moves, setMoves] = useState(previewMoves);
-  const [turn, setTurn] = useState<'black' | 'white'>('black');
+  const [turn, setTurn] = useState<Player>('black');
   const occupied = new Map(moves.map(([r, c, color]) => [r + ':' + c, color]));
   function play(r: number, c: number) {
     if (occupied.has(r + ':' + c)) return;
     setMoves([...moves, [r, c, turn]]);
     setTurn(turn === 'black' ? 'white' : 'black');
   }
-  return <div className="board-wrap">
-    <div className="board-top"><span>QUICK PREVIEW</span><span className="turn"><i className={turn} /> {turn === 'black' ? 'BLACK' : 'WHITE'} TO MOVE</span></div>
-    <div className="board" role="grid" aria-label="Interactive Gomoku board preview">
-      {Array.from({ length: 11 }, (_, r) => Array.from({ length: 11 }, (_, c) => {
-        const color = occupied.get(r + ':' + c);
-        return <button key={r + ':' + c} className="intersection" role="gridcell" aria-label={`Row ${r + 1}, column ${c + 1}${color ? ', ' + color : ''}`} onClick={() => play(r, c)}>
-          {color && <i className={color} />}
-        </button>;
-      }))}
-    </div>
-    <div className="board-bottom"><span>11 × 11 PREVIEW</span><button onClick={() => { setMoves(previewMoves); setTurn('black'); }}>RESET BOARD ↺</button></div>
-  </div>;
+  return <div className="board-wrap"><div className="board-top"><span>QUICK PREVIEW</span><span className="turn"><i className={turn} /> {turn === 'black' ? 'BLACK' : 'WHITE'} TO MOVE</span></div><div className="board" role="grid" aria-label="Interactive Gomoku board preview">{Array.from({ length: 11 }, (_, r) => Array.from({ length: 11 }, (_, c) => { const color = occupied.get(r + ':' + c); return <button key={r + ':' + c} className="intersection" role="gridcell" aria-label={`Row ${r + 1}, column ${c + 1}${color ? ', ' + color : ''}`} onClick={() => play(r, c)}>{color && <i className={color} />}</button>; }))}</div><div className="board-bottom"><span>11 × 11 PREVIEW</span><button onClick={() => { setMoves(previewMoves); setTurn('black'); }}>RESET BOARD ↺</button></div></div>;
+}
+
+function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local' | 'ai' }) {
+  const [size, setSize] = useState(15);
+  const [starting, setStarting] = useState<Player>('black');
+  const [board, setBoard] = useState<Board>(() => createBoard(15));
+  const [turn, setTurn] = useState<Player>('black');
+  const [history, setHistory] = useState<Array<{ row: number; col: number; player: Player }>>([]);
+  const [winner, setWinner] = useState<Player | null>(null);
+  const [winningCells, setWinningCells] = useState<string[]>([]);
+  const [mode, setMode] = useState<'local' | 'ai'>(initialMode);
+  const [setupOpen, setSetupOpen] = useState(true);
+  const [draw, setDraw] = useState(false);
+
+  function reset(nextSize = size, first = starting) {
+    setBoard(createBoard(nextSize)); setHistory([]); setTurn(first); setWinner(null); setDraw(false); setWinningCells([]);
+  }
+  function chooseSize(nextSize: number) { setSize(nextSize); reset(nextSize, starting); }
+  function chooseStarting(player: Player) { setStarting(player); reset(size, player); }
+  function place(row: number, col: number) {
+    if (winner || draw || board[row][col]) return;
+    const next = board.map(line => [...line]);
+    next[row][col] = turn;
+    const nextHistory = [...history, { row, col, player: turn }];
+    setBoard(next); setHistory(nextHistory);
+    if (getWinner(next, row, col, turn)) {
+      setWinner(turn);
+      const cells: string[] = [];
+      const dirs: Array<[number, number]> = [[1,0],[0,1],[1,1],[1,-1]];
+      for (const [dr, dc] of dirs) {
+        const line = [{ row, col }];
+        for (const sign of [-1,1]) {
+          let r = row + dr * sign, c = col + dc * sign;
+          while (r >= 0 && r < size && c >= 0 && c < size && next[r][c] === turn) { line.push({row:r,col:c}); r += dr * sign; c += dc * sign; }
+        }
+        if (line.length >= 5) { line.forEach(p => cells.push(p.row + ':' + p.col)); break; }
+      }
+      setWinningCells(cells);
+    } else if (nextHistory.length === size * size) setDraw(true);
+    else setTurn(turn === 'black' ? 'white' : 'black');
+  }
+  function undo() {
+    if (!history.length || winner || draw) return;
+    const last = history[history.length - 1];
+    const next = board.map(line => [...line]); next[last.row][last.col] = null;
+    setBoard(next); setHistory(history.slice(0, -1)); setTurn(last.player);
+  }
+  return <main className="game-page">
+    <header className="game-header"><button className="back-button" onClick={onExit}><ArrowLeft size={16}/> Back to Fivefold</button><Brand /><span className="game-mode-label">{mode === 'local' ? 'LOCAL TWO PLAYER' : 'AI MODE · COMING SOON'}</span></header>
+    <section className="game-layout">
+      <div className="game-intro"><div className="eyebrow">THE BOARD IS YOURS</div><h1>Make your<br/><em>next move.</em></h1><p>Connect five or more stones in a line. Horizontal, vertical, or diagonal.</p>
+        <div className="game-settings"><label>BOARD SIZE</label><div className="segmented">{[15,19].map(n => <button key={n} className={size === n ? 'selected' : ''} onClick={() => chooseSize(n)}>{n} × {n}</button>)}</div><label>FIRST PLAYER</label><div className="segmented"><button className={starting === 'black' ? 'selected' : ''} onClick={() => chooseStarting('black')}>● Black</button><button className={starting === 'white' ? 'selected' : ''} onClick={() => chooseStarting('white')}>○ White</button></div></div>
+        <div className="game-controls"><button onClick={undo} disabled={!history.length || !!winner || draw}><Undo2 size={15}/> Undo move</button><button onClick={() => reset()}><RotateCcw size={15}/> Restart</button></div>
+        <button className="setup-link" onClick={() => setSetupOpen(!setupOpen)}>{setupOpen ? 'Hide' : 'Show'} game settings</button>
+      </div>
+      <div className="game-board-panel">
+        <div className="game-status"><div className="status-player"><i className={winner || (draw ? '' : turn)} />{winner ? (winner === 'black' ? 'Black wins!' : 'White wins!') : draw ? 'Draw game' : (turn === 'black' ? 'Black' : 'White') + ' to move'}</div><span>{history.length} / {size * size} MOVES</span></div>
+        {winner && <div className="winner-banner">Five in a row. Well played.</div>}
+        {draw && <div className="winner-banner">The board is full. It’s a draw.</div>}
+        <div className="game-board-scroll"><div className="game-board" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }} role="grid" aria-label={`${size} by ${size} Gomoku board`}>{board.map((line,r) => line.map((cell,c) => <button key={r + ':' + c} className="game-point" role="gridcell" aria-label={`Row ${r+1}, column ${c+1}${cell ? ', ' + cell : ', empty'}`} disabled={!!winner || draw || !!cell} onClick={() => place(r,c)}>{cell && <i className={`stone ${cell} ${winningCells.includes(r+':'+c) ? 'winning' : ''}`} />}</button>))}</div></div>
+        <div className="game-legend"><span><i className="black"/> BLACK</span><span><i className="white"/> WHITE</span><span>FREESTYLE · 5 OR MORE</span></div>
+      </div>
+    </section>
+    {setupOpen && <div className="setup-note"><strong>Game setup</strong><span>Choose a board size and who moves first. Changes start a fresh game. AI play is coming in a later update; local two-player mode is ready now.</span><button onClick={() => setSetupOpen(false)}>Got it</button></div>}
+  </main>;
 }
 
 export default function App() {
+  const [screen, setScreen] = useState<'home' | 'game'>('home');
+  const [mode, setMode] = useState<'local' | 'ai'>('local');
+  function start(nextMode: 'local' | 'ai') { setMode(nextMode); setScreen('game'); window.scrollTo({ top: 0, behavior: 'instant' }); }
+  if (screen === 'game') return <Game onExit={() => setScreen('home')} initialMode={mode} />;
   return <main>
-    <header className="site-header"><Brand /><nav><a href="#how">How to play</a><a href="#about">About</a></nav><a className="header-cta" href="#play">Play now <ArrowUpRight size={15} /></a></header>
-    <section className="hero">
-      <div className="hero-copy"><div className="eyebrow"><span /> THE CLASSIC, REIMAGINED</div><h1>Five in a row.<br /><em>Infinite</em> possibilities.</h1><p className="hero-sub">A simple game to learn. A lifetime to master. Take your place at the board.</p>
-        <div className="hero-actions"><a className="button button-dark" href="#play">Play Gomoku <ChevronRight size={17} /></a><a className="text-link" href="#how">Discover the rules <ArrowUpRight size={15} /></a></div>
-        <div className="hero-note"><span className="avatar-pair"><i /><i /></span><span>Two players. One board. Endless strategy.</span></div>
-      </div>
-      <BoardPreview />
-      <div className="hero-index">01 <span>—</span> THE BOARD</div>
-    </section>
-    <section className="play-section" id="play"><div className="section-heading"><div><div className="eyebrow">YOUR NEXT MOVE</div><h2>How will you play?</h2></div><p>Choose your opponent.<br />The board is waiting.</p></div>
-      <div className="play-cards">
-        <a className="play-card" href="#game"><div className="card-icon"><Users size={21} /></div><div className="card-kicker">01 / FACE TO FACE</div><h3>Play a friend</h3><p>Share a screen and go head to head. The best plans are made across the board.</p><span className="card-link">Start a local game <ArrowUpRight size={16} /></span><div className="card-decoration friend"><i /><i /></div></a>
-        <a className="play-card dark-card" href="#game"><div className="card-icon"><Bot size={21} /></div><div className="card-kicker">02 / TEST YOURSELF</div><h3>Challenge the AI</h3><p>Sharpen your instincts against an opponent that always has a plan.</p><span className="card-link">Play against AI <ArrowUpRight size={16} /></span><div className="card-decoration ai">五</div></a>
-      </div>
-    </section>
+    <header className="site-header"><Brand /><nav><a href="#how">How to play</a><a href="#about">About</a></nav><button className="header-cta" onClick={() => start('local')}>Play now <ArrowUpRight size={15} /></button></header>
+    <section className="hero"><div className="hero-copy"><div className="eyebrow"><span /> THE CLASSIC, REIMAGINED</div><h1>Five in a row.<br /><em>Infinite</em> possibilities.</h1><p className="hero-sub">A simple game to learn. A lifetime to master. Take your place at the board.</p><div className="hero-actions"><button className="button button-dark" onClick={() => start('local')}>Play Gomoku <ChevronRight size={17} /></button><a className="text-link" href="#how">Discover the rules <ArrowUpRight size={15} /></a></div><div className="hero-note"><span className="avatar-pair"><i /><i /></span><span>Two players. One board. Endless strategy.</span></div></div><BoardPreview /><div className="hero-index">01 <span>—</span> THE BOARD</div></section>
+    <section className="play-section" id="play"><div className="section-heading"><div><div className="eyebrow">YOUR NEXT MOVE</div><h2>How will you play?</h2></div><p>Choose your opponent.<br />The board is waiting.</p></div><div className="play-cards"><button className="play-card" onClick={() => start('local')}><div className="card-icon"><Users size={21} /></div><div className="card-kicker">01 / FACE TO FACE</div><h3>Play a friend</h3><p>Share a screen and go head to head. The best plans are made across the board.</p><span className="card-link">Start a local game <ArrowUpRight size={16} /></span><div className="card-decoration friend"><i /><i /></div></button><button className="play-card dark-card" onClick={() => start('ai')}><div className="card-icon"><Bot size={21} /></div><div className="card-kicker">02 / TEST YOURSELF</div><h3>Challenge the AI</h3><p>Sharpen your instincts against an opponent that always has a plan.</p><span className="card-link">Play against AI <ArrowUpRight size={16} /></span><div className="card-decoration ai">五</div></button></div></section>
     <section className="rules-section" id="how"><div className="rules-mark"><CircleHelp size={22} /></div><div><div className="eyebrow">THE RULES ARE SIMPLE</div><h2>Five stones.<br />One winning line.</h2></div><p>Take turns placing a stone on an open intersection. Be the first to connect five or more of your stones horizontally, vertically, or diagonally. That’s it. That’s Gomoku.</p></section>
     <footer id="about"><Brand /><span>Made for the love of the game.</span><span>© 2025 FIVEFOLD</span></footer>
   </main>;
