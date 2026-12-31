@@ -64,10 +64,10 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
     else setTurn(turn === 'black' ? 'white' : 'black');
   }
   function undo() {
-    if (!history.length || winner || draw) return;
+    if (!history.length) return;
     const last = history[history.length - 1];
     const next = board.map(line => [...line]); next[last.row][last.col] = null;
-    setBoard(next); setHistory(history.slice(0, -1)); setTurn(last.player);
+    setBoard(next); setHistory(history.slice(0, -1)); setTurn(last.player); setWinner(null); setDraw(false); setWinningCells([]);
   }
   return <main className="game-page">
     <header className="game-header"><button className="back-button" onClick={onExit}><ArrowLeft size={16}/> Back to Fivefold</button><Brand /><span className="game-mode-label">{mode === 'local' ? 'LOCAL TWO PLAYER' : 'AI MODE · COMING SOON'}</span></header>
@@ -81,7 +81,7 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
         <div className="game-status"><div className="status-player"><i className={winner || (draw ? '' : turn)} />{winner ? (winner === 'black' ? 'Black wins!' : 'White wins!') : draw ? 'Draw game' : (turn === 'black' ? 'Black' : 'White') + ' to move'}</div><span>{history.length} / {size * size} MOVES</span></div>
         {winner && <div className="winner-banner">Five in a row. Well played.</div>}
         {draw && <div className="winner-banner">The board is full. It’s a draw.</div>}
-        <div className="game-board-scroll"><div className="game-board" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }} role="grid" aria-label={`${size} by ${size} Gomoku board`}>{board.map((line,r) => line.map((cell,c) => <button key={r + ':' + c} className="game-point" role="gridcell" aria-label={`Row ${r+1}, column ${c+1}${cell ? ', ' + cell : ', empty'}`} disabled={!!winner || draw || !!cell} onClick={() => place(r,c)}>{cell && <i className={`stone ${cell} ${winningCells.includes(r+':'+c) ? 'winning' : ''}`} />}</button>))}</div></div>
+        <div className="game-board-scroll"><div className="game-board" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`, backgroundSize: `calc(100% / ${size - 1}) calc(100% / ${size - 1})` }} role="grid" aria-label={`${size} by ${size} Gomoku board`}>{board.map((line,r) => line.map((cell,c) => <button key={r + ':' + c} className="game-point" role="gridcell" aria-label={`Row ${r+1}, column ${c+1}${cell ? ', ' + cell : ', empty'}`} disabled={!!winner || draw || !!cell} onClick={() => place(r,c)}>{cell && <i className={`stone ${cell} ${winningCells.includes(r+':'+c) ? 'winning' : ''}`} />}</button>))}</div></div>
         <div className="game-legend"><span><i className="black"/> BLACK</span><span><i className="white"/> WHITE</span><span>FREESTYLE · 5 OR MORE</span></div>
       </div>
     </section>
