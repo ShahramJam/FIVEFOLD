@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Bot, ChevronRight, CircleHelp, RotateCcw, Undo2, Users } from 'lucide-react';
-import { Board, Cell, createBoard, getWinner, Player } from './engine';
+import { Board, createBoard, getWinner, Player } from './engine';
 
 const previewMoves: Array<[number, number, Player]> = [
   [5, 5, 'black'], [5, 6, 'white'], [6, 6, 'black'], [4, 5, 'white'],
