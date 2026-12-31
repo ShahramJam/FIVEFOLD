@@ -18,4 +18,26 @@ describe('chooseAiMove', () => {
     expect(col).toBeLessThan(15);
     expect(board[row][col]).toBeNull();
   });
+
+  it('takes an immediate winning move instead of extending a weaker line', () => {
+    const board = createBoard(15);
+    for (let col = 3; col < 7; col++) board[7][col] = 'white';
+    board[6][5] = 'black';
+    expect(chooseAiMove(board, 'white', 'easy')).toEqual([7, 7]);
+  });
+
+  it('blocks an opponent one-move win at either end of a four', () => {
+    const board = createBoard(15);
+    for (let col = 4; col < 8; col++) board[7][col] = 'black';
+    board[6][5] = 'white';
+    const [row, col] = chooseAiMove(board, 'white', 'medium');
+    expect(row).toBe(7);
+    expect([3, 8]).toContain(col);
+  });
+
+  it('finds an immediate diagonal win', () => {
+    const board = createBoard(15);
+    for (let i = 3; i < 7; i++) board[i][i] = 'black';
+    expect(chooseAiMove(board, 'black', 'hard')).toEqual([7, 7]);
+  });
 });
