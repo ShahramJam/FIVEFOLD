@@ -77,3 +77,35 @@ button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.42}
  .game-status>span,.game-legend{font-size:10px}
  .setup-note{font-size:12px}
 }
+
+
+/* Game screen readability and stone opacity: target the actual board controls. */
+.game-point:disabled{opacity:1}
+.game-point .stone{opacity:1}
+.game-point .stone.black{background:#171817;border:1px solid #080909;box-shadow:0 2px 3px #0005}
+.game-point .stone.white{background:#fff;border:1.5px solid #aaa69d;box-shadow:0 2px 3px #0004}
+.game-intro h1{font-size:clamp(52px,4.5vw,62px)}
+.game-intro>p{font-size:17px;line-height:1.75}
+.game-settings label{font-size:13px;letter-spacing:.13em}
+.segmented button{font-size:15px;padding:13px 9px}
+.game-controls button{font-size:15px;padding:13px 15px}
+.setup-link{font-size:15px}
+.game-status .status-player{font-size:20px}
+.game-status>span{font-size:12px}
+.game-status .status-player i{width:15px;height:15px}
+.game-legend{font-size:13px;padding-top:19px;letter-spacing:.1em}
+.game-legend i{width:12px;height:12px}
+.setup-note{font-size:15px;line-height:1.65}
+.setup-note button{font-size:15px}
+.back-button{font-size:15px}
+.game-mode-label{font-size:12px}
+@media(max-width:850px){
+ .game-intro h1{font-size:48px}
+ .game-intro>p{font-size:17px}
+ .game-settings label{font-size:13px}
+ .segmented button{font-size:15px}
+ .game-controls button{font-size:15px}
+ .game-status .status-player{font-size:18px}
+ .game-status>span,.game-legend{font-size:12px}
+ .setup-note,.setup-note button{font-size:14px}
+}
