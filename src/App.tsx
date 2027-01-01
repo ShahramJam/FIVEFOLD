@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Bot, ChevronRight, CircleHelp, RotateCcw, Undo2, Users, Volume2, VolumeX } from 'lucide-react';
 import { Board, createBoard, getWinner, Player } from './engine';
 import { chooseAiMove, Difficulty } from './ai';
@@ -8,6 +8,43 @@ const previewMoves: Array<[number, number, Player]> = [
   [6, 5, 'black'], [4, 6, 'white'], [7, 5, 'black'], [3, 7, 'white'],
   [8, 5, 'black'], [7, 6, 'white'], [5, 4, 'black'], [6, 4, 'white'],
 ];
+
+
+type MatchRecord = { id: string; date: string; mode: 'local' | 'ai'; size: number; result: 'win' | 'loss' | 'draw' | 'black' | 'white'; moves: Array<{ row: number; col: number; player: Player }>; duration: number };
+type GameCentreData = { matches: MatchRecord[]; wins: number; losses: number; draws: number; localGames: number; currentStreak: number; bestStreak: number };
+const STORAGE_KEY = 'fivefold-game-centre-v1';
+const emptyGameCentre: GameCentreData = { matches: [], wins: 0, losses: 0, draws: 0, localGames: 0, currentStreak: 0, bestStreak: 0 };
+function readGameCentre(): GameCentreData {
+  try { const raw = window.localStorage.getItem(STORAGE_KEY); return raw ? { ...emptyGameCentre, ...JSON.parse(raw) } : emptyGameCentre; }
+  catch { return emptyGameCentre; }
+}
+function saveCompletedMatch(match: MatchRecord) {
+  const data = readGameCentre();
+  const next = { ...data, matches: [match, ...data.matches].slice(0, 50) };
+  if (match.mode === 'local') next.localGames += 1;
+  else if (match.result === 'win') { next.wins += 1; next.currentStreak += 1; next.bestStreak = Math.max(next.bestStreak, next.currentStreak); }
+  else if (match.result === 'loss') { next.losses += 1; next.currentStreak = 0; }
+  else { next.draws += 1; next.currentStreak = 0; }
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* Optional storage. */ }
+}
+function GameCentre({ onBack }: { onBack: () => void }) {
+  const [data] = useState<GameCentreData>(() => readGameCentre());
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const total = data.wins + data.losses + data.draws;
+  const winRate = data.wins + data.losses ? Math.round(data.wins / (data.wins + data.losses) * 100) : 0;
+  return <main className="centre-page">
+    <header className="game-header"><button className="back-button" onClick={onBack}><ArrowLeft size={16}/> Back to Fivefold</button><Brand /><span className="game-mode-label">YOUR GAME CENTRE</span></header>
+    <section className="centre-content">
+      <div className="eyebrow">YOUR FIVEFOLD JOURNEY</div><h1>Your game <em>story.</em></h1><p className="centre-lead">A quiet record of your matches, milestones and progress. Your game data stays on this device.</p>
+      <div className="centre-stats">
+        <article><span>AI WINS</span><strong>{data.wins}</strong></article><article><span>AI LOSSES</span><strong>{data.losses}</strong></article><article><span>DRAWS</span><strong>{data.draws}</strong></article><article><span>WIN RATE</span><strong>{winRate}%</strong></article><article><span>CURRENT STREAK</span><strong>{data.currentStreak}</strong></article><article><span>BEST STREAK</span><strong>{data.bestStreak}</strong></article>
+      </div>
+      <div className="centre-summary"><span>{total} completed AI {total === 1 ? 'match' : 'matches'}</span><span>{data.localGames} local {data.localGames === 1 ? 'game' : 'games'}</span></div>
+      <div className="history-heading"><div><div className="eyebrow">THE RECORD</div><h2>Recent matches</h2></div><span>LAST 50 MATCHES</span></div>
+      {data.matches.length === 0 ? <div className="empty-history"><strong>Your first match is waiting.</strong><p>Play against Fivefold AI or a friend. Completed matches will appear here.</p><button onClick={onBack}>Explore Fivefold</button></div> : <div className="match-list">{data.matches.map(match => <article className="match-item" key={match.id}><button className="match-summary" onClick={() => setExpanded(expanded === match.id ? null : match.id)}><b>{match.mode === 'local' ? (match.result === 'black' ? 'Black wins' : match.result === 'white' ? 'White wins' : 'Draw') : match.result === 'win' ? 'Victory' : match.result === 'loss' ? 'Defeat' : 'Draw'}</b><span>{match.mode === 'ai' ? 'VS FIVEFOLD AI' : 'LOCAL TWO PLAYER'}</span><span>{match.size} × {match.size}</span><span>{match.moves.length} moves</span><span>{new Date(match.date).toLocaleDateString()}</span><span>{expanded === match.id ? '−' : '+'}</span></button>{expanded === match.id && <div className="match-review"><p>{match.moves.length} moves played in {Math.floor(match.duration / 60)}:{String(match.duration % 60).padStart(2, '0')}.</p><ol>{match.moves.map((move, index) => <li key={index}><b>{index + 1}.</b> {move.player === 'black' ? 'Black' : 'White'} — row {move.row + 1}, column {move.col + 1}</li>)}</ol></div>}</article>)}</div>}
+    </section>
+  </main>;
+}
 
 function Brand() {
   return <a className="brand" href="#" aria-label="Fivefold home"><span className="brand-mark" aria-hidden="true">{Array.from({ length: 5 }, (_, i) => <i className={i === 4 ? 'copper' : ''} key={i} />)}</span><span>FIVEFOLD</span></a>;
@@ -56,6 +93,7 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const completedRef = useRef(false);
 
   useEffect(() => {
     if (startedAt === null || winner || draw) return;
@@ -64,7 +102,7 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
   }, [startedAt, winner, draw]);
 
   function reset(nextSize = size, first = starting) {
-    setBoard(createBoard(nextSize)); setHistory([]); setTurn(first); setWinner(null); setDraw(false); setWinningCells([]); setStartedAt(null); setElapsedSeconds(0);
+    setBoard(createBoard(nextSize)); setHistory([]); setTurn(first); setWinner(null); setDraw(false); setWinningCells([]); setStartedAt(null); setElapsedSeconds(0); completedRef.current = false;
   }
   function chooseSize(nextSize: number) { setSize(nextSize); reset(nextSize, starting); }
   function chooseStarting(player: Player) { setStarting(player); reset(size, player); }
@@ -88,9 +126,11 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
         if (line.length >= 5) { line.forEach(p => cells.push(p.row + ':' + p.col)); break; }
       }
       setWinningCells(cells);
+      if (!completedRef.current) { completedRef.current = true; saveCompletedMatch({ id: String(Date.now()), date: new Date().toISOString(), mode, size, result: mode === 'ai' ? (turn === 'black' ? 'win' : 'loss') : turn, moves: nextHistory, duration: Math.floor((Date.now() - (startedAt ?? Date.now())) / 1000) }); }
       if (soundEnabled) playMoveSound(turn, true);
     } else if (nextHistory.length === size * size) {
       setDraw(true);
+      if (!completedRef.current) { completedRef.current = true; saveCompletedMatch({ id: String(Date.now()), date: new Date().toISOString(), mode, size, result: 'draw', moves: nextHistory, duration: Math.floor((Date.now() - (startedAt ?? Date.now())) / 1000) }); }
       if (soundEnabled) playMoveSound(turn);
     } else {
       setTurn(turn === 'black' ? 'white' : 'black');
@@ -136,12 +176,13 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<'home' | 'game'>('home');
+  const [screen, setScreen] = useState<'home' | 'game' | 'centre'>('home');
   const [mode, setMode] = useState<'local' | 'ai'>('local');
   function start(nextMode: 'local' | 'ai') { setMode(nextMode); setScreen('game'); window.scrollTo({ top: 0, behavior: 'instant' }); }
   if (screen === 'game') return <Game onExit={() => setScreen('home')} initialMode={mode} />;
+  if (screen === 'centre') return <GameCentre onBack={() => setScreen('home')} />;
   return <main>
-    <header className="site-header"><Brand /><nav><a href="#how">How to play</a><a href="#about">About</a></nav><button className="header-cta" onClick={() => start('local')}>Play now <ArrowUpRight size={15} /></button></header>
+    <header className="site-header"><Brand /><nav><a href="#how">How to play</a><a href="#about">About</a></nav><button className="centre-cta" onClick={() => setScreen("centre")}>Game centre</button><button className="header-cta" onClick={() => start('local')}>Play now <ArrowUpRight size={15} /></button></header>
     <section className="hero"><div className="hero-copy"><div className="eyebrow"><span /> THE CLASSIC, REIMAGINED</div><h1>Five in a row.<br /><em>Infinite</em> possibilities.</h1><p className="hero-sub">A simple game to learn. A lifetime to master. Take your place at the board.</p><div className="hero-actions"><button className="button button-dark" onClick={() => start('local')}>Play Gomoku <ChevronRight size={17} /></button><a className="text-link" href="#how">Discover the rules <ArrowUpRight size={15} /></a></div><div className="hero-note"><span className="avatar-pair"><i /><i /></span><span>Two players. One board. Endless strategy.</span></div></div><BoardPreview /><div className="hero-index">01 <span>—</span> THE BOARD</div></section>
     <section className="play-section" id="play"><div className="section-heading"><div><div className="eyebrow">YOUR NEXT MOVE</div><h2>How will you play?</h2></div><p>Choose your opponent.<br />The board is waiting.</p></div><div className="play-cards"><button className="play-card" onClick={() => start('local')}><div className="card-icon"><Users size={21} /></div><div className="card-kicker">01 / FACE TO FACE</div><h3>Play a friend</h3><p>Share a screen and go head to head. The best plans are made across the board.</p><span className="card-link">Start a local game <ArrowUpRight size={16} /></span><div className="card-decoration friend"><i /><i /></div></button><button className="play-card dark-card" onClick={() => start('ai')}><div className="card-icon"><Bot size={21} /></div><div className="card-kicker">02 / TEST YOURSELF</div><h3>Challenge the AI</h3><p>Sharpen your instincts against an opponent that always has a plan.</p><span className="card-link">Play against AI <ArrowUpRight size={16} /></span><div className="card-decoration ai">五</div></button></div></section>
     <section className="rules-section" id="how"><div className="rules-mark"><CircleHelp size={22} /></div><div><div className="eyebrow">THE RULES ARE SIMPLE</div><h2>Five stones.<br />One winning line.</h2></div><p>Take turns placing a stone on an open intersection. Be the first to connect five or more of your stones horizontally, vertically, or diagonally. That’s it. That’s Gomoku.</p></section>
