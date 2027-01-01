@@ -101,7 +101,7 @@ test('local game records history and supports undo', async ({ page }) => {
   await board.getByRole('gridcell', { name: 'Row 1, column 1, empty' }).click();
   await board.getByRole('gridcell', { name: 'Row 2, column 1, empty' }).click();
   await expect(page.getByText('2 / 225 MOVES')).toBeVisible();
-  await page.getByRole('button', { name: /View \\+/ }).click();
+  await page.getByRole('button', { name: /View \+/ }).click();
   await expect(page.locator('.move-history-list')).toBeVisible();
   await page.getByRole('button', { name: /Undo move/i }).click();
   await expect(page.getByText('1 / 225 MOVES')).toBeVisible();
