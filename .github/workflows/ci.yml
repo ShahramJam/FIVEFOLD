@@ -22,15 +22,15 @@ jobs:
         run: npm test
       - name: Build production bundle
         run: npm run build
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
-      - name: Run desktop and mobile browser tests
+      - name: Install Chromium, Firefox and WebKit
+        run: npx playwright install --with-deps chromium firefox webkit
+      - name: Run desktop and mobile cross-browser tests
         run: npm run test:e2e
       - name: Upload Playwright report and failure screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fivefold-playwright-report
+          name: fivefold-playwright-cross-browser-report
           path: |
             playwright-report/
             test-results/
