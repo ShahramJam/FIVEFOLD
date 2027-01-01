@@ -211,3 +211,13 @@ button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.42}
 @media(prefers-color-scheme:dark){.appearance-system{--paper:#20211f;--ink:#f5f3ee;--stone:#484840;color:var(--ink);background:var(--paper)}.appearance-system .site-header,.appearance-system .personalization,.appearance-system footer{background:#20211f;border-color:#484840}.appearance-system .play-section{background:#292a27}.appearance-system .play-card:not(.dark-card),.appearance-system .game-board-panel,.appearance-system .centre-stats article,.appearance-system .challenge-card{background:#30312d;color:#f5f3ee;border-color:#484840}}
 @media(max-width:850px){.personalization{padding:48px 7%}.personalization-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.personalization-heading{align-items:start;flex-direction:column}}
 @media(max-width:480px){.personalization-grid{grid-template-columns:1fr}.personalization-heading h2{font-size:25px}}
+
+
+/* Fivefold 2.0 — consistent keyboard focus and compact-screen safeguards */
+:where(button,a,[role="gridcell"]):focus-visible{outline:3px solid var(--copper,#b87943);outline-offset:3px;position:relative;z-index:1}
+:where(button,a):focus:not(:focus-visible){outline:none}
+button:disabled{opacity:.55}
+.game-point:disabled{opacity:1}
+.game-board-scroll{overscroll-behavior:contain}
+@media(max-width:420px){.game-layout{padding-left:3%;padding-right:3%}.game-board-panel{padding:7px}.game-legend{gap:7px;flex-wrap:wrap;font-size:10px}.game-status{align-items:flex-start;flex-wrap:wrap}.game-controls{gap:6px}.game-controls button{flex:1;justify-content:center;padding:11px 8px;font-size:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
