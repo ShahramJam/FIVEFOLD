@@ -88,7 +88,7 @@ function rankedMoves(board: Board, player: Player): Move[] {
     .sort((a, b) => b.score - a.score);
 }
 
-function chooseHardMove(board: Board, player: Player, options: Move[]): Position {
+function chooseHardMove(board: Board, player: Player, options: Move[]): Move {
   const opponent = other(player);
   // A small beam keeps look-ahead responsive even on a busy 19x19 board.
   const beam = options.slice(0, 8);
