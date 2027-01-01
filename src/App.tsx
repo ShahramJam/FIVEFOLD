@@ -10,6 +10,23 @@ const previewMoves: Array<[number, number, Player]> = [
 ];
 
 
+type BoardTheme = 'classic' | 'midnight' | 'walnut';
+type StoneStyle = 'classic' | 'matte' | 'porcelain';
+type Preferences = { theme: BoardTheme; stones: StoneStyle; appearance: 'light' | 'dark' | 'system'; sound: boolean };
+const PREFERENCES_KEY = 'fivefold-preferences-v1';
+const DEFAULT_PREFERENCES: Preferences = { theme: 'classic', stones: 'classic', appearance: 'light', sound: false };
+function readPreferences(): Preferences { try { const saved = window.localStorage.getItem(PREFERENCES_KEY); return saved ? { ...DEFAULT_PREFERENCES, ...JSON.parse(saved) } : DEFAULT_PREFERENCES; } catch { return DEFAULT_PREFERENCES; } }
+function savePreferences(value: Preferences) { try { window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(value)); } catch { /* Optional storage. */ } }
+function Personalization({ value, onChange }: { value: Preferences; onChange: (next: Preferences) => void }) {
+ function update<K extends keyof Preferences>(key: K, next: Preferences[K]) { onChange({ ...value, [key]: next }); }
+ return <section className="personalization" aria-label="Personalise Fivefold"><div className="personalization-heading"><div><div className="eyebrow">MAKE IT YOURS</div><h2>Your board, your style.</h2></div><span>YOUR PREFERENCES STAY ON THIS DEVICE</span></div><div className="personalization-grid">
+ <label>BOARD THEME<div className="preference-options">{(['classic','midnight','walnut'] as BoardTheme[]).map(theme => <button key={theme} className={value.theme===theme?'selected':''} onClick={() => update('theme',theme)} aria-pressed={value.theme===theme}>{theme[0].toUpperCase()+theme.slice(1)}</button>)}</div></label>
+ <label>STONE MATERIAL<div className="preference-options">{(['classic','matte','porcelain'] as StoneStyle[]).map(style => <button key={style} className={value.stones===style?'selected':''} onClick={() => update('stones',style)} aria-pressed={value.stones===style}>{style[0].toUpperCase()+style.slice(1)}</button>)}</div></label>
+ <label>APPEARANCE<div className="preference-options">{(['light','dark','system'] as Preferences['appearance'][]).map(mode => <button key={mode} className={value.appearance===mode?'selected':''} onClick={() => update('appearance',mode)} aria-pressed={value.appearance===mode}>{mode[0].toUpperCase()+mode.slice(1)}</button>)}</div></label>
+ <label className="preference-sound">MOVE SOUNDS <button className={value.sound?'selected':''} onClick={() => update('sound',!value.sound)} aria-pressed={value.sound}>{value.sound?'On':'Off'}</button></label>
+ </div></section>;
+}
+
 type MatchRecord = { id: string; date: string; mode: 'local' | 'ai'; size: number; result: 'win' | 'loss' | 'draw' | 'black' | 'white'; moves: Array<{ row: number; col: number; player: Player }>; duration: number };
 type GameCentreData = { matches: MatchRecord[]; wins: number; losses: number; draws: number; localGames: number; currentStreak: number; bestStreak: number };
 const STORAGE_KEY = 'fivefold-game-centre-v1';
@@ -78,7 +95,7 @@ function playMoveSound(player: Player, winning = false) {
   } catch { /* Audio is an optional enhancement; gameplay never depends on it. */ }
 }
 
-function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local' | 'ai' }) {
+function Game({ onExit, initialMode, preferences }: { onExit: () => void; initialMode: 'local' | 'ai'; preferences: Preferences }) {
   const [size, setSize] = useState(15);
   const [starting, setStarting] = useState<Player>('black');
   const [board, setBoard] = useState<Board>(() => createBoard(15));
@@ -91,7 +108,7 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
   const [personality, setPersonality] = useState<Personality>('balanced');
   const [setupOpen, setSetupOpen] = useState(true);
   const [draw, setDraw] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(preferences.sound);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const completedRef = useRef(false);
@@ -156,7 +173,7 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
     return () => window.clearTimeout(timer);
   }, [board, turn, mode, winner, draw, difficulty, personality, soundEnabled]);
 
-  return <main className="game-page">
+  return <main className={`game-page theme-${preferences.theme} stones-${preferences.stones} ${preferences.appearance === "dark" ? "appearance-dark" : preferences.appearance === "system" ? "appearance-system" : ""}`}>
     <header className="game-header"><button className="back-button" onClick={onExit}><ArrowLeft size={16}/> Back to Fivefold</button><Brand /><span className="game-mode-label">{mode === 'local' ? 'LOCAL TWO PLAYER' : 'YOU VS FIVEFOLD AI'}</span></header>
     <section className="game-layout">
       <div className="game-intro"><div className="eyebrow">THE BOARD IS YOURS</div><h1>Make your<br/><em>next move.</em></h1><p>Connect five or more stones in a line. Horizontal, vertical, or diagonal.</p>
@@ -195,15 +212,17 @@ function DailyChallenge({ onBack }: { onBack: () => void }) {
 export default function App() {
   const [screen, setScreen] = useState<'home' | 'game' | 'centre' | 'challenge'>('home');
   const [mode, setMode] = useState<'local' | 'ai'>('local');
+  const [preferences, setPreferences] = useState<Preferences>(readPreferences);
+  useEffect(() => { savePreferences(preferences); }, [preferences]);
   function start(nextMode: 'local' | 'ai') { setMode(nextMode); setScreen('game'); window.scrollTo({ top: 0, behavior: 'instant' }); }
-  if (screen === 'game') return <Game onExit={() => setScreen('home')} initialMode={mode} />;
+  if (screen === 'game') return <Game onExit={() => setScreen('home')} initialMode={mode} preferences={preferences} />;
   if (screen === 'centre') return <GameCentre onBack={() => setScreen('home')} />;
   if (screen === 'challenge') return <DailyChallenge onBack={() => setScreen('home')} />;
-  return <main>
+  return <main className={`app-shell theme-${preferences.theme} stones-${preferences.stones} ${preferences.appearance === 'dark' ? 'appearance-dark' : preferences.appearance === 'system' ? 'appearance-system' : ''}`}>
     <header className="site-header"><Brand /><nav><a href="#how">How to play</a><a href="#about">About</a></nav><button className="centre-cta" onClick={() => setScreen("centre")}>Game centre</button><button className="centre-cta" onClick={() => setScreen("challenge")}>Daily challenge</button><button className="header-cta" onClick={() => start('local')}>Play now <ArrowUpRight size={15} /></button></header>
     <section className="hero"><div className="hero-copy"><div className="eyebrow"><span /> THE CLASSIC, REIMAGINED</div><h1>Five in a row.<br /><em>Infinite</em> possibilities.</h1><p className="hero-sub">A simple game to learn. A lifetime to master. Take your place at the board.</p><div className="hero-actions"><button className="button button-dark" onClick={() => start('local')}>Play Gomoku <ChevronRight size={17} /></button><a className="text-link" href="#how">Discover the rules <ArrowUpRight size={15} /></a></div><div className="hero-note"><span className="avatar-pair"><i /><i /></span><span>Two players. One board. Endless strategy.</span></div></div><BoardPreview /><div className="hero-index">01 <span>—</span> THE BOARD</div></section>
     <section className="play-section" id="play"><div className="section-heading"><div><div className="eyebrow">YOUR NEXT MOVE</div><h2>How will you play?</h2></div><p>Choose your opponent.<br />The board is waiting.</p></div><div className="play-cards"><button className="play-card" onClick={() => start('local')}><div className="card-icon"><Users size={21} /></div><div className="card-kicker">01 / FACE TO FACE</div><h3>Play a friend</h3><p>Share a screen and go head to head. The best plans are made across the board.</p><span className="card-link">Start a local game <ArrowUpRight size={16} /></span><div className="card-decoration friend"><i /><i /></div></button><button className="play-card dark-card" onClick={() => start('ai')}><div className="card-icon"><Bot size={21} /></div><div className="card-kicker">02 / TEST YOURSELF</div><h3>Challenge the AI</h3><p>Sharpen your instincts against an opponent that always has a plan.</p><span className="card-link">Play against AI <ArrowUpRight size={16} /></span><div className="card-decoration ai">五</div></button></div></section>
-    <section className="daily-promo"><div><div className="eyebrow">A LITTLE STRATEGY, EVERY DAY</div><h2>Your daily move<br/><em>awaits.</em></h2><p>A fresh Gomoku puzzle every day. Find the winning move, keep your mind sharp, and return tomorrow.</p><button onClick={() => setScreen("challenge")}>Play today’s challenge <ArrowUpRight size={15}/></button></div><div className="daily-promo-mark">五</div></section><section className="rules-section" id="how"><div className="rules-mark"><CircleHelp size={22} /></div><div><div className="eyebrow">THE RULES ARE SIMPLE</div><h2>Five stones.<br />One winning line.</h2></div><p>Take turns placing a stone on an open intersection. Be the first to connect five or more of your stones horizontally, vertically, or diagonally. That’s it. That’s Gomoku.</p></section>
+    <Personalization value={preferences} onChange={setPreferences} /><section className="daily-promo"><div><div className="eyebrow">A LITTLE STRATEGY, EVERY DAY</div><h2>Your daily move<br/><em>awaits.</em></h2><p>A fresh Gomoku puzzle every day. Find the winning move, keep your mind sharp, and return tomorrow.</p><button onClick={() => setScreen("challenge")}>Play today’s challenge <ArrowUpRight size={15}/></button></div><div className="daily-promo-mark">五</div></section><section className="rules-section" id="how"><div className="rules-mark"><CircleHelp size={22} /></div><div><div className="eyebrow">THE RULES ARE SIMPLE</div><h2>Five stones.<br />One winning line.</h2></div><p>Take turns placing a stone on an open intersection. Be the first to connect five or more of your stones horizontally, vertically, or diagonally. That’s it. That’s Gomoku.</p></section>
     <footer id="about"><Brand /><span>Made for the love of the game.</span><span>© 2025 FIVEFOLD</span></footer>
   </main>;
 }
