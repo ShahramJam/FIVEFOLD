@@ -35,6 +35,15 @@ describe('chooseAiMove', () => {
     expect([3, 8]).toContain(col);
   });
 
+  it('creates a fork when one move gives two immediate winning continuations', () => {
+    const board = createBoard(15);
+    board[7][5] = 'black';
+    board[7][6] = 'black';
+    board[7][8] = 'black';
+    const [row, col] = chooseAiMove(board, 'black', 'hard');
+    expect([row, col]).toEqual([7, 7]);
+  });
+
   it('finds an immediate diagonal win', () => {
     const board = createBoard(15);
     for (let i = 3; i < 7; i++) board[i][i] = 'black';
