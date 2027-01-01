@@ -44,6 +44,16 @@ describe('chooseAiMove', () => {
     expect([row, col]).toEqual([7, 7]);
   });
 
+  it('anticipates and blocks an opponent fork setup', () => {
+    const board = createBoard(15);
+    for (const [row, col] of [
+      [7, 5], [7, 6], [7, 8],
+      [5, 7], [6, 7], [8, 7],
+    ]) board[row][col] = 'black';
+    const [row, col] = chooseAiMove(board, 'white', 'hard');
+    expect([row, col]).toEqual([7, 7]);
+  });
+
   it('finds an immediate diagonal win', () => {
     const board = createBoard(15);
     for (let i = 3; i < 7; i++) board[i][i] = 'black';
