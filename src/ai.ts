@@ -100,10 +100,30 @@ function chooseHardMove(board: Board, player: Player, options: Move[]): Move {
     next[move.row][move.col] = player;
     if (lineScore(next, move.row, move.col, player) >= 1_000_000) return move;
 
-    const replies = rankedMoves(next, opponent).slice(0, 12);
-    const opponentWins = replies.some(reply => reply.score >= 1_000_000);
-    const strongestReply = opponentWins ? 1_000_000 : (replies[0]?.score ?? 0);
-    const value = move.score - strongestReply * 0.82;
+    // Reward moves that create two separate winning continuations (a fork).
+    const ownWinningReplies = winningMoves(next, player).length;
+    const opponentWinningReplies = winningMoves(next, opponent).length;
+    const replies = rankedMoves(next, opponent).slice(0, 8);
+    let strongestReply = 0;
+    let opponentForks = 0;
+
+    for (const reply of replies) {
+      const afterReply = next.map(line => [...line]);
+      afterReply[reply.row][reply.col] = opponent;
+      if (lineScore(afterReply, reply.row, reply.col, opponent) >= 1_000_000) {
+        strongestReply = 1_000_000;
+        break;
+      }
+      strongestReply = Math.max(strongestReply, reply.score);
+      if (winningMoves(afterReply, opponent).length >= 2) opponentForks++;
+    }
+
+    const forkBonus = ownWinningReplies >= 2 ? 180_000 : 0;
+    const forcedLossPenalty = opponentWinningReplies > 0
+      ? 1_000_000 + opponentWinningReplies * 100_000
+      : 0;
+    const forkPenalty = opponentForks > 0 ? 160_000 : 0;
+    const value = move.score + forkBonus - forcedLossPenalty - forkPenalty - strongestReply * 0.72;
     if (value > bestValue) {
       bestValue = value;
       best = move;
@@ -117,7 +137,8 @@ export function chooseAiMove(board: Board, player: Player, difficulty: Difficult
   const options = rankedMoves(board, player);
   if (!options.length) throw new Error('No legal moves remain.');
 
-  // Never miss a win, and always answer a single immediate opponent win.
+  // Never miss a win. Block a single immediate threat directly; Hard evaluates
+  // multi-threat positions through its tactical search rather than guessing.
   const wins = winningMoves(board, player);
   if (wins.length) return [wins[0].row, wins[0].col];
   const threats = winningMoves(board, opponent);
