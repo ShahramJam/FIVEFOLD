@@ -77,13 +77,14 @@ function GameCentre({ onBack, preferences }: { onBack: () => void; preferences: 
   }
   useEffect(() => {
     if (!replay) return;
+    const moveCount = replay.moves.length;
     function handleReplayKeys(event: KeyboardEvent) {
       const target = event.target;
       if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
       if (event.key === 'ArrowLeft') { event.preventDefault(); setReplayIndex(index => Math.max(0, index - 1)); }
-      else if (event.key === 'ArrowRight') { event.preventDefault(); setReplayIndex(index => Math.min(replay.moves.length, index + 1)); }
+      else if (event.key === 'ArrowRight') { event.preventDefault(); setReplayIndex(index => Math.min(moveCount, index + 1)); }
       else if (event.key === 'Home') { event.preventDefault(); setReplayIndex(0); }
-      else if (event.key === 'End') { event.preventDefault(); setReplayIndex(replay.moves.length); }
+      else if (event.key === 'End') { event.preventDefault(); setReplayIndex(moveCount); }
       else if (event.key === 'Escape') { setReplay(null); setExpanded(null); }
     }
     window.addEventListener('keydown', handleReplayKeys);
