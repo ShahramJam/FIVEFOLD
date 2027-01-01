@@ -24,14 +24,18 @@ jobs:
         run: npm run build
       - name: Install Chromium, Firefox and WebKit
         run: npx playwright install --with-deps chromium firefox webkit
-      - name: Run desktop and mobile cross-browser tests
+      - name: Run desktop and mobile cross-browser tests against production build
         run: npm run test:e2e
-      - name: Upload Playwright report and failure screenshots
+      - name: Run mobile Lighthouse performance audit
+        run: |
+          CHROME_PATH="$(node --input-type=module -e "import { chromium } from '@playwright/test'; process.stdout.write(chromium.executablePath())")" npx --yes @lhci/cli@0.14.0 autorun --config=./.lighthouserc.json
+      - name: Upload browser, Lighthouse and failure reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: fivefold-playwright-cross-browser-report
+          name: fivefold-2-12-quality-reports
           path: |
             playwright-report/
             test-results/
+            .lighthouseci/
           retention-days: 14
