@@ -90,6 +90,15 @@ function rankedMoves(board: Board, player: Player): Move[] {
 
 function chooseHardMove(board: Board, player: Player, options: Move[]): Move {
   const opponent = other(player);
+
+  // Check every legal candidate for a true fork before beam pruning. A fork
+  // creates at least two distinct immediate winning moves on the next turn.
+  for (const move of options) {
+    const next = board.map(line => [...line]);
+    next[move.row][move.col] = player;
+    if (winningMoves(next, player).length >= 2) return move;
+  }
+
   // A small beam keeps look-ahead responsive even on a busy 19x19 board.
   const beam = options.slice(0, 8);
   let best = beam[0];
