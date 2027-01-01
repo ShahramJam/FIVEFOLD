@@ -155,3 +155,28 @@ button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.42}
 /* Fivefold AI 5.0 — personality selection */
 .personality-options{margin-bottom:8px}
 .personality-note{font-size:11px;line-height:1.55;color:#827b70;margin:8px 0 0;max-width:330px}
+
+/* Fivefold 1.4 — daily challenge */
+.daily-promo{padding:82px 12%;background:#252622;color:var(--paper);display:flex;align-items:center;justify-content:space-between;overflow:hidden}
+.daily-promo h2{font:700 clamp(38px,4.5vw,56px)/1.08 'Manrope',sans-serif;letter-spacing:-.05em;margin:15px 0}
+.daily-promo h2 em{font-style:normal;color:var(--copper)}
+.daily-promo p{max-width:390px;color:#b9b5aa;font-size:14px;line-height:1.8}
+.daily-promo button{display:inline-flex;align-items:center;gap:10px;margin-top:16px;padding:13px 16px;background:var(--paper);color:var(--ink);border:0;border-radius:3px;font-weight:700;font-size:12px}
+.daily-promo-mark{font:700 180px 'Manrope',sans-serif;color:#ffffff0b}
+.challenge-page{min-height:100vh;background:var(--paper)}
+.challenge-content{max-width:1120px;margin:0 auto;padding:58px 5% 90px}
+.challenge-content>h1{font:700 clamp(42px,5vw,60px)/1.08 'Manrope',sans-serif;letter-spacing:-.055em;margin:18px 0 12px}
+.challenge-content>h1 em{font-style:normal;color:var(--copper)}
+.challenge-meta{display:flex;justify-content:space-between;border-bottom:1px solid var(--stone);padding:24px 0 14px;margin:28px 0 20px;color:#817b70;font-size:11px}
+.challenge-meta span:last-child{font-weight:700;letter-spacing:.13em}
+.challenge-layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(230px,.7fr);gap:22px;align-items:start}
+.challenge-board{width:100%;max-width:650px;min-width:0}
+.challenge-card{background:#fff;border:1px solid #e3dfd6;padding:25px}
+.challenge-card h2{font:700 25px 'Manrope',sans-serif;margin:12px 0}
+.challenge-card>p{font-size:13px;line-height:1.7;color:#777267}
+.challenge-hint,.challenge-success{display:grid;gap:7px;margin:25px 0;padding:16px;background:#f3f0e9;color:#746e62;font-size:12px;line-height:1.6}
+.challenge-hint strong,.challenge-success strong{color:var(--ink);font:700 16px 'Manrope',sans-serif}
+.challenge-success{background:#f1e7dc;color:#87542e}
+.challenge-actions{display:flex;justify-content:space-between;align-items:center;color:#898477;font-size:11px}
+.challenge-actions button{border:1px solid #d4cfc4;background:transparent;padding:9px 12px;border-radius:3px;color:var(--ink);font-size:11px}
+@media(max-width:760px){.daily-promo{padding:65px 7%}.daily-promo-mark{font-size:90px}.challenge-content{padding:42px 5% 70px}.challenge-layout{grid-template-columns:1fr}.challenge-board{width:100%}.challenge-card{padding:20px}}
