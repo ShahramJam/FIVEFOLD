@@ -180,3 +180,34 @@ button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.42}
 .challenge-actions{display:flex;justify-content:space-between;align-items:center;color:#898477;font-size:11px}
 .challenge-actions button{border:1px solid #d4cfc4;background:transparent;padding:9px 12px;border-radius:3px;color:var(--ink);font-size:11px}
 @media(max-width:760px){.daily-promo{padding:65px 7%}.daily-promo-mark{font-size:90px}.challenge-content{padding:42px 5% 70px}.challenge-layout{grid-template-columns:1fr}.challenge-board{width:100%}.challenge-card{padding:20px}}
+
+/* Fivefold 1.5 — personal visual identity */
+.personalization{padding:62px 10%;background:var(--paper);border-top:1px solid var(--stone)}
+.personalization-heading{display:flex;align-items:end;justify-content:space-between;gap:20px;margin-bottom:25px}
+.personalization-heading h2{font:700 30px 'Manrope',sans-serif;letter-spacing:-.04em;margin:9px 0 0}
+.personalization-heading>span{font-size:9px;letter-spacing:.12em;color:#898477;font-weight:700}
+.personalization-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.personalization-grid>label{display:grid;gap:10px;font-size:10px;letter-spacing:.13em;font-weight:700;color:#898477}
+.preference-options{display:flex;flex-wrap:wrap;gap:5px}
+.preference-options button,.preference-sound button{border:1px solid #d5d0c5;background:transparent;color:var(--ink);border-radius:3px;padding:9px 10px;font-size:11px;letter-spacing:0;font-weight:600}
+.preference-options button.selected,.preference-sound button.selected{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.preference-sound button{justify-self:start;min-width:52px}
+.theme-midnight .game-board,.theme-midnight .challenge-board{background-color:#343b43;background-image:linear-gradient(#68717b 1px,transparent 1px),linear-gradient(90deg,#68717b 1px,transparent 1px);border-color:#68717b}
+.theme-walnut .game-board,.theme-walnut .challenge-board{background-color:#a97950;background-image:linear-gradient(#70472f 1px,transparent 1px),linear-gradient(90deg,#70472f 1px,transparent 1px);border-color:#70472f}
+.theme-midnight .game-board-panel{background:#e8e9e7}
+.theme-walnut .game-board-panel{background:#f4e7d8}
+.stones-matte .stone.black{background:#242424;border:1px solid #111;box-shadow:0 2px 3px #0005}
+.stones-matte .stone.white{background:#e9e7e1;border:1px solid #aaa79f;box-shadow:0 2px 3px #0004}
+.stones-porcelain .stone.black{background:radial-gradient(circle at 30% 25%,#555 0,#171817 48%,#080909 100%);box-shadow:0 2px 4px #0006,inset 0 1px 2px #ffffff45}
+.stones-porcelain .stone.white{background:radial-gradient(circle at 30% 25%,#fff 0,#fff 48%,#d9d6ce 100%);border:1px solid #aaa69d;box-shadow:0 2px 4px #0004,inset 0 1px 2px #fff}
+.appearance-dark{--paper:#20211f;--ink:#f5f3ee;--stone:#484840;color:var(--ink);background:var(--paper)}
+.appearance-dark .site-header,.appearance-dark .personalization,.appearance-dark .rules-section,.appearance-dark footer{background:#20211f;border-color:#484840}
+.appearance-dark .play-section{background:#292a27}
+.appearance-dark .play-card:not(.dark-card),.appearance-dark .game-board-panel,.appearance-dark .centre-stats article,.appearance-dark .challenge-card{background:#30312d;color:#f5f3ee;border-color:#484840}
+.appearance-dark .personalization-grid button{color:var(--ink);border-color:#66665d}
+.appearance-dark .personalization-grid button.selected{background:#f5f3ee;color:#20211f}
+.appearance-dark .game-status>span,.appearance-dark .game-legend,.appearance-dark .game-intro>p,.appearance-dark .centre-lead,.appearance-dark .challenge-card>p{color:#b9b5aa}
+.appearance-system{color-scheme:light dark}
+@media(prefers-color-scheme:dark){.appearance-system{--paper:#20211f;--ink:#f5f3ee;--stone:#484840;color:var(--ink);background:var(--paper)}.appearance-system .site-header,.appearance-system .personalization,.appearance-system footer{background:#20211f;border-color:#484840}.appearance-system .play-section{background:#292a27}.appearance-system .play-card:not(.dark-card),.appearance-system .game-board-panel,.appearance-system .centre-stats article,.appearance-system .challenge-card{background:#30312d;color:#f5f3ee;border-color:#484840}}
+@media(max-width:850px){.personalization{padding:48px 7%}.personalization-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.personalization-heading{align-items:start;flex-direction:column}}
+@media(max-width:480px){.personalization-grid{grid-template-columns:1fr}.personalization-heading h2{font-size:25px}}
