@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowUpRight, Bot, ChevronRight, CircleHelp, RotateCcw, Undo2, Users, Volume2, VolumeX } from 'lucide-react';
 import { Board, createBoard, getWinner, Player } from './engine';
-import { chooseAiMove, Difficulty } from './ai';
+import { chooseAiMove, Difficulty, Personality } from './ai';
 
 const previewMoves: Array<[number, number, Player]> = [
   [5, 5, 'black'], [5, 6, 'white'], [6, 6, 'black'], [4, 5, 'white'],
@@ -88,6 +88,7 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
   const [winningCells, setWinningCells] = useState<string[]>([]);
   const [mode] = useState<'local' | 'ai'>(initialMode);
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const [personality, setPersonality] = useState<Personality>('balanced');
   const [setupOpen, setSetupOpen] = useState(true);
   const [draw, setDraw] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
@@ -149,17 +150,17 @@ function Game({ onExit, initialMode }: { onExit: () => void; initialMode: 'local
   useEffect(() => {
     if (mode !== 'ai' || turn !== 'white' || winner || draw) return;
     const timer = window.setTimeout(() => {
-      const [row, col] = chooseAiMove(board, 'white', difficulty);
+      const [row, col] = chooseAiMove(board, 'white', difficulty, personality);
       place(row, col);
     }, 320);
     return () => window.clearTimeout(timer);
-  }, [board, turn, mode, winner, draw, difficulty, soundEnabled]);
+  }, [board, turn, mode, winner, draw, difficulty, personality, soundEnabled]);
 
   return <main className="game-page">
     <header className="game-header"><button className="back-button" onClick={onExit}><ArrowLeft size={16}/> Back to Fivefold</button><Brand /><span className="game-mode-label">{mode === 'local' ? 'LOCAL TWO PLAYER' : 'YOU VS FIVEFOLD AI'}</span></header>
     <section className="game-layout">
       <div className="game-intro"><div className="eyebrow">THE BOARD IS YOURS</div><h1>Make your<br/><em>next move.</em></h1><p>Connect five or more stones in a line. Horizontal, vertical, or diagonal.</p>
-        <div className="game-settings"><label>BOARD SIZE</label><div className="segmented">{[15,19].map(n => <button key={n} className={size === n ? 'selected' : ''} onClick={() => chooseSize(n)}>{n} × {n}</button>)}</div><label>FIRST PLAYER</label><div className="segmented"><button className={starting === 'black' ? 'selected' : ''} onClick={() => chooseStarting('black')}>● Black</button><button className={starting === 'white' ? 'selected' : ''} onClick={() => chooseStarting('white')}>○ White</button></div>{mode === 'ai' && <><label>AI DIFFICULTY</label><div className="segmented">{(['easy', 'medium', 'hard'] as Difficulty[]).map(level => <button key={level} className={difficulty === level ? 'selected' : ''} onClick={() => setDifficulty(level)}>{level[0].toUpperCase() + level.slice(1)}</button>)}</div></>}</div>
+        <div className="game-settings"><label>BOARD SIZE</label><div className="segmented">{[15,19].map(n => <button key={n} className={size === n ? 'selected' : ''} onClick={() => chooseSize(n)}>{n} × {n}</button>)}</div><label>FIRST PLAYER</label><div className="segmented"><button className={starting === 'black' ? 'selected' : ''} onClick={() => chooseStarting('black')}>● Black</button><button className={starting === 'white' ? 'selected' : ''} onClick={() => chooseStarting('white')}>○ White</button></div>{mode === 'ai' && <><label>AI DIFFICULTY</label><div className="segmented">{(['easy', 'medium', 'hard'] as Difficulty[]).map(level => <button key={level} className={difficulty === level ? 'selected' : ''} onClick={() => setDifficulty(level)}>{level[0].toUpperCase() + level.slice(1)}</button>)}</div><label>AI PERSONALITY</label><div className="segmented personality-options">{(['balanced', 'aggressive', 'defensive'] as Personality[]).map(style => <button key={style} className={personality === style ? 'selected' : ''} onClick={() => setPersonality(style)}>{style[0].toUpperCase() + style.slice(1)}</button>)}</div><p className="personality-note">{personality === 'aggressive' ? 'Prioritises pressure, initiative and creating threats.' : personality === 'defensive' ? 'Prioritises safety, blocking threats and resilient positions.' : 'A measured mix of attack, defence and flexible play.'}</p></>}</div>
         <div className="game-controls"><button onClick={undo} disabled={!history.length || (mode === 'ai' && history.length === 1 && history[0].player === 'white')}><Undo2 size={15}/> Undo move</button><button onClick={() => reset()}><RotateCcw size={15}/> Restart</button><button className="sound-toggle" onClick={() => setSoundEnabled(value => !value)} aria-pressed={soundEnabled} aria-label={soundEnabled ? 'Mute game sounds' : 'Enable game sounds'}>{soundEnabled ? <Volume2 size={15}/> : <VolumeX size={15}/>} {soundEnabled ? 'Sound on' : 'Sound off'}</button></div>
         <button className="setup-link" onClick={() => setSetupOpen(!setupOpen)}>{setupOpen ? 'Hide' : 'Show'} game settings</button>
       </div>
