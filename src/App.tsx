@@ -15,7 +15,21 @@ type StoneStyle = 'classic' | 'matte' | 'porcelain';
 type Preferences = { theme: BoardTheme; stones: StoneStyle; appearance: 'light' | 'dark' | 'system'; sound: boolean };
 const PREFERENCES_KEY = 'fivefold-preferences-v1';
 const DEFAULT_PREFERENCES: Preferences = { theme: 'classic', stones: 'classic', appearance: 'light', sound: false };
-function readPreferences(): Preferences { try { const saved = window.localStorage.getItem(PREFERENCES_KEY); return saved ? { ...DEFAULT_PREFERENCES, ...JSON.parse(saved) } : DEFAULT_PREFERENCES; } catch { return DEFAULT_PREFERENCES; } }
+function readPreferences(): Preferences {
+  try {
+    const saved = window.localStorage.getItem(PREFERENCES_KEY);
+    if (!saved) return DEFAULT_PREFERENCES;
+    const value: unknown = JSON.parse(saved);
+    if (!value || typeof value !== 'object') return DEFAULT_PREFERENCES;
+    const data = value as Record<string, unknown>;
+    return {
+      theme: ['classic', 'midnight', 'walnut'].includes(String(data.theme)) ? data.theme as BoardTheme : DEFAULT_PREFERENCES.theme,
+      stones: ['classic', 'matte', 'porcelain'].includes(String(data.stones)) ? data.stones as StoneStyle : DEFAULT_PREFERENCES.stones,
+      appearance: ['light', 'dark', 'system'].includes(String(data.appearance)) ? data.appearance as Preferences['appearance'] : DEFAULT_PREFERENCES.appearance,
+      sound: typeof data.sound === 'boolean' ? data.sound : DEFAULT_PREFERENCES.sound,
+    };
+  } catch { return DEFAULT_PREFERENCES; }
+}
 function savePreferences(value: Preferences) { try { window.localStorage.setItem(PREFERENCES_KEY, JSON.stringify(value)); } catch { /* Optional storage. */ } }
 function Personalization({ value, onChange }: { value: Preferences; onChange: (next: Preferences) => void }) {
  function update<K extends keyof Preferences>(key: K, next: Preferences[K]) { onChange({ ...value, [key]: next }); }
@@ -44,12 +58,12 @@ function saveCompletedMatch(match: MatchRecord) {
   else { next.draws += 1; next.currentStreak = 0; }
   try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* Optional storage. */ }
 }
-function GameCentre({ onBack }: { onBack: () => void }) {
+function GameCentre({ onBack, preferences }: { onBack: () => void; preferences: Preferences }) {
   const [data] = useState<GameCentreData>(() => readGameCentre());
   const [expanded, setExpanded] = useState<string | null>(null);
   const total = data.wins + data.losses + data.draws;
   const winRate = data.wins + data.losses ? Math.round(data.wins / (data.wins + data.losses) * 100) : 0;
-  return <main className="centre-page">
+  return <main className={`centre-page theme-${preferences.theme} stones-${preferences.stones} ${preferences.appearance === 'dark' ? 'appearance-dark' : preferences.appearance === 'system' ? 'appearance-system' : ''}`}>
     <header className="game-header"><button className="back-button" onClick={onBack}><ArrowLeft size={16}/> Back to Fivefold</button><Brand /><span className="game-mode-label">YOUR GAME CENTRE</span></header>
     <section className="centre-content">
       <div className="eyebrow">YOUR FIVEFOLD JOURNEY</div><h1>Your game <em>story.</em></h1><p className="centre-lead">A quiet record of your matches, milestones and progress. Your game data stays on this device.</p>
@@ -156,7 +170,7 @@ function Game({ onExit, initialMode, preferences }: { onExit: () => void; initia
     }
   }
   function undo() {
-    if (!history.length) return;
+    if (!history.length || winner || draw) return;
     const count = mode === 'ai' && history.length > 1 ? 2 : 1;
     const next = board.map(line => [...line]);
     const removed = history.slice(-count);
@@ -178,7 +192,7 @@ function Game({ onExit, initialMode, preferences }: { onExit: () => void; initia
     <section className="game-layout">
       <div className="game-intro"><div className="eyebrow">THE BOARD IS YOURS</div><h1>Make your<br/><em>next move.</em></h1><p>Connect five or more stones in a line. Horizontal, vertical, or diagonal.</p>
         <div className="game-settings"><label>BOARD SIZE</label><div className="segmented">{[15,19].map(n => <button key={n} className={size === n ? 'selected' : ''} onClick={() => chooseSize(n)}>{n} × {n}</button>)}</div><label>FIRST PLAYER</label><div className="segmented"><button className={starting === 'black' ? 'selected' : ''} onClick={() => chooseStarting('black')}>● Black</button><button className={starting === 'white' ? 'selected' : ''} onClick={() => chooseStarting('white')}>○ White</button></div>{mode === 'ai' && <><label>AI DIFFICULTY</label><div className="segmented">{(['easy', 'medium', 'hard'] as Difficulty[]).map(level => <button key={level} className={difficulty === level ? 'selected' : ''} onClick={() => setDifficulty(level)}>{level[0].toUpperCase() + level.slice(1)}</button>)}</div><label>AI PERSONALITY</label><div className="segmented personality-options">{(['balanced', 'aggressive', 'defensive'] as Personality[]).map(style => <button key={style} className={personality === style ? 'selected' : ''} onClick={() => setPersonality(style)}>{style[0].toUpperCase() + style.slice(1)}</button>)}</div><p className="personality-note">{personality === 'aggressive' ? 'Prioritises pressure, initiative and creating threats.' : personality === 'defensive' ? 'Prioritises safety, blocking threats and resilient positions.' : 'A measured mix of attack, defence and flexible play.'}</p></>}</div>
-        <div className="game-controls"><button onClick={undo} disabled={!history.length || (mode === 'ai' && history.length === 1 && history[0].player === 'white')}><Undo2 size={15}/> Undo move</button><button onClick={() => reset()}><RotateCcw size={15}/> Restart</button><button className="sound-toggle" onClick={() => setSoundEnabled(value => !value)} aria-pressed={soundEnabled} aria-label={soundEnabled ? 'Mute game sounds' : 'Enable game sounds'}>{soundEnabled ? <Volume2 size={15}/> : <VolumeX size={15}/>} {soundEnabled ? 'Sound on' : 'Sound off'}</button></div>
+        <div className="game-controls"><button onClick={undo} disabled={!!winner || draw || !history.length || (mode === 'ai' && history.length === 1 && history[0].player === 'white')}><Undo2 size={15}/> Undo move</button><button onClick={() => reset()}><RotateCcw size={15}/> Restart</button><button className="sound-toggle" onClick={() => setSoundEnabled(value => !value)} aria-pressed={soundEnabled} aria-label={soundEnabled ? 'Mute game sounds' : 'Enable game sounds'}>{soundEnabled ? <Volume2 size={15}/> : <VolumeX size={15}/>} {soundEnabled ? 'Sound on' : 'Sound off'}</button></div>
         <button className="setup-link" onClick={() => setSetupOpen(!setupOpen)}>{setupOpen ? 'Hide' : 'Show'} game settings</button>
       </div>
       <div className="game-board-panel">
@@ -199,14 +213,14 @@ const DAILY_PUZZLES = [
  { title:'A diagonal finish', clue:'Read the diagonal and complete the line.', stones:[[4,4,'black'],[5,5,'black'],[6,6,'black'],[7,7,'black'],[4,6,'white'],[8,6,'white'],[5,8,'white']] as Array<[number,number,Player]>, solution:[8,8] as [number,number] },
  { title:'Across the board', clue:'Four stones are waiting for their final connection.', stones:[[9,3,'black'],[9,4,'black'],[9,5,'black'],[9,6,'black'],[8,4,'white'],[10,5,'white'],[7,7,'white']] as Array<[number,number,Player]>, solution:[9,7] as [number,number] },
 ];
-function DailyChallenge({ onBack }: { onBack: () => void }) {
+function DailyChallenge({ onBack, preferences }: { onBack: () => void; preferences: Preferences }) {
  const day=Math.floor(Date.now()/86400000), puzzle=DAILY_PUZZLES[day%DAILY_PUZZLES.length], dateKey=new Date().toISOString().slice(0,10);
  const [solved,setSolved]=useState(()=>window.localStorage.getItem('fivefold-daily-'+dateKey)==='solved');
  const [mistakes,setMistakes]=useState(0);
  const [board,setBoard]=useState<Board>(()=>{const b=createBoard(15);puzzle.stones.forEach(([r,c,p])=>{b[r][c]=p;});return b;});
  function resetPuzzle(){const b=createBoard(15);puzzle.stones.forEach(([r,c,p])=>{b[r][c]=p;});setBoard(b);setMistakes(0);setSolved(false);}
  function play(r:number,c:number){if(solved||board[r][c])return;if(r===puzzle.solution[0]&&c===puzzle.solution[1]){const b=board.map(line=>[...line]);b[r][c]='black';setBoard(b);setSolved(true);try{window.localStorage.setItem('fivefold-daily-'+dateKey,'solved');}catch{/* optional */}}else setMistakes(v=>v+1);}
- return <main className="challenge-page"><header className="game-header"><button className="back-button" onClick={onBack}><ArrowLeft size={16}/> Back to Fivefold</button><Brand/><span className="game-mode-label">DAILY CHALLENGE</span></header><section className="challenge-content"><div className="eyebrow">A NEW PUZZLE EVERY DAY</div><h1>One move.<br/><em>One solution.</em></h1><p className="centre-lead">Take a moment, read the board, and find the winning move. A fresh challenge arrives each day.</p><div className="challenge-meta"><span>{new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</span><span>PUZZLE {day%DAILY_PUZZLES.length+1} / 3</span></div><div className="challenge-layout"><div className="game-board-panel"><div className="game-status"><div className="status-player"><i className="black"/> BLACK TO MOVE</div><span>15 × 15 · FREESTYLE</span></div><div className="game-board-scroll"><div className="game-board challenge-board" style={{gridTemplateColumns:'repeat(15,minmax(0,1fr))',backgroundSize:'calc(100% / 14) calc(100% / 14)'}} role="grid" aria-label="Daily Gomoku puzzle">{board.map((line,r)=>line.map((cell,c)=><button key={r+':'+c} className="game-point" role="gridcell" aria-label={'Row '+(r+1)+', column '+(c+1)+(cell?', '+cell:', empty')} disabled={!!cell||solved} onClick={()=>play(r,c)}>{cell&&<i className={'stone '+cell}/>}</button>))}</div></div><div className="game-legend"><span><i className="black"/> BLACK</span><span><i className="white"/> WHITE</span><span>FIND THE WINNING MOVE</span></div></div><aside className="challenge-card"><div className="eyebrow">TODAY'S POSITION</div><h2>{puzzle.title}</h2><p>{puzzle.clue}</p>{solved?<div className="challenge-success"><strong>Beautifully played.</strong><span>Challenge complete. Come back tomorrow for a new position.</span></div>:<div className="challenge-hint"><strong>{mistakes?'Not quite — keep looking.':'Your move.'}</strong><span>{mistakes?'Look for the move that completes five stones in a row.':'Select an empty intersection on the board.'}</span></div>}<div className="challenge-actions"><button onClick={resetPuzzle}>Reset puzzle</button><span>{mistakes} {mistakes===1?'try':'tries'}</span></div></aside></div></section></main>;
+ return <main className={`challenge-page theme-${preferences.theme} stones-${preferences.stones} ${preferences.appearance === 'dark' ? 'appearance-dark' : preferences.appearance === 'system' ? 'appearance-system' : ''}`}><header className="game-header"><button className="back-button" onClick={onBack}><ArrowLeft size={16}/> Back to Fivefold</button><Brand/><span className="game-mode-label">DAILY CHALLENGE</span></header><section className="challenge-content"><div className="eyebrow">A NEW PUZZLE EVERY DAY</div><h1>One move.<br/><em>One solution.</em></h1><p className="centre-lead">Take a moment, read the board, and find the winning move. A fresh challenge arrives each day.</p><div className="challenge-meta"><span>{new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</span><span>PUZZLE {day%DAILY_PUZZLES.length+1} / 3</span></div><div className="challenge-layout"><div className="game-board-panel"><div className="game-status"><div className="status-player"><i className="black"/> BLACK TO MOVE</div><span>15 × 15 · FREESTYLE</span></div><div className="game-board-scroll"><div className="game-board challenge-board" style={{gridTemplateColumns:'repeat(15,minmax(0,1fr))',backgroundSize:'calc(100% / 14) calc(100% / 14)'}} role="grid" aria-label="Daily Gomoku puzzle">{board.map((line,r)=>line.map((cell,c)=><button key={r+':'+c} className="game-point" role="gridcell" aria-label={'Row '+(r+1)+', column '+(c+1)+(cell?', '+cell:', empty')} disabled={!!cell||solved} onClick={()=>play(r,c)}>{cell&&<i className={'stone '+cell}/>}</button>))}</div></div><div className="game-legend"><span><i className="black"/> BLACK</span><span><i className="white"/> WHITE</span><span>FIND THE WINNING MOVE</span></div></div><aside className="challenge-card"><div className="eyebrow">TODAY'S POSITION</div><h2>{puzzle.title}</h2><p>{puzzle.clue}</p>{solved?<div className="challenge-success"><strong>Beautifully played.</strong><span>Challenge complete. Come back tomorrow for a new position.</span></div>:<div className="challenge-hint"><strong>{mistakes?'Not quite — keep looking.':'Your move.'}</strong><span>{mistakes?'Look for the move that completes five stones in a row.':'Select an empty intersection on the board.'}</span></div>}<div className="challenge-actions"><button onClick={resetPuzzle}>Reset puzzle</button><span>{mistakes} {mistakes===1?'try':'tries'}</span></div></aside></div></section></main>;
 }
 
 export default function App() {
@@ -216,8 +230,8 @@ export default function App() {
   useEffect(() => { savePreferences(preferences); }, [preferences]);
   function start(nextMode: 'local' | 'ai') { setMode(nextMode); setScreen('game'); window.scrollTo({ top: 0, behavior: 'instant' }); }
   if (screen === 'game') return <Game onExit={() => setScreen('home')} initialMode={mode} preferences={preferences} />;
-  if (screen === 'centre') return <GameCentre onBack={() => setScreen('home')} />;
-  if (screen === 'challenge') return <DailyChallenge onBack={() => setScreen('home')} />;
+  if (screen === 'centre') return <GameCentre onBack={() => setScreen('home')} preferences={preferences} />;
+  if (screen === 'challenge') return <DailyChallenge onBack={() => setScreen('home')} preferences={preferences} />;
   return <main className={`app-shell theme-${preferences.theme} stones-${preferences.stones} ${preferences.appearance === 'dark' ? 'appearance-dark' : preferences.appearance === 'system' ? 'appearance-system' : ''}`}>
     <header className="site-header"><Brand /><nav><a href="#how">How to play</a><a href="#about">About</a></nav><button className="centre-cta" onClick={() => setScreen("centre")}>Game centre</button><button className="centre-cta" onClick={() => setScreen("challenge")}>Daily challenge</button><button className="header-cta" onClick={() => start('local')}>Play now <ArrowUpRight size={15} /></button></header>
     <section className="hero"><div className="hero-copy"><div className="eyebrow"><span /> THE CLASSIC, REIMAGINED</div><h1>Five in a row.<br /><em>Infinite</em> possibilities.</h1><p className="hero-sub">A simple game to learn. A lifetime to master. Take your place at the board.</p><div className="hero-actions"><button className="button button-dark" onClick={() => start('local')}>Play Gomoku <ChevronRight size={17} /></button><a className="text-link" href="#how">Discover the rules <ArrowUpRight size={15} /></a></div><div className="hero-note"><span className="avatar-pair"><i /><i /></span><span>Two players. One board. Endless strategy.</span></div></div><BoardPreview /><div className="hero-index">01 <span>—</span> THE BOARD</div></section>
