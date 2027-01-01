@@ -296,3 +296,115 @@ button:disabled{opacity:.55}
 .appearance-dark .replay-timeline{color:#b9b5aa}
 @media(prefers-color-scheme:dark){.appearance-system .replay-timeline{color:#b9b5aa}}
 @media(max-width:600px){.replay-timeline{margin-top:14px}.replay-timeline input{min-height:30px}}
+
+
+/* Fivefold 2.7 — readable type, accessible controls and mobile comfort */
+:root{font-size:16px}
+body{font-size:15px;line-height:1.55}
+nav a,.header-cta{font-size:14px}
+.eyebrow{font-size:11px;letter-spacing:.16em}
+.hero-sub{font-size:16px;line-height:1.75}
+.hero-note{font-size:12px;line-height:1.5}
+.button{font-size:14px}
+.text-link{font-size:13px}
+.board-top,.board-bottom{font-size:10px}
+.board-bottom button{font-size:10px}
+.section-heading p{font-size:13px}
+.card-kicker{font-size:10px}
+.play-card p{font-size:14px;line-height:1.7}
+.card-link{font-size:13px}
+.rules-section p,.rules-section li{font-size:15px;line-height:1.7}
+.game-intro>p,.centre-lead,.challenge-card>p{font-size:16px;line-height:1.7}
+.game-settings label,.game-legend{font-size:13px}
+.segmented button,.game-controls button,.setup-link,.setup-note,.setup-note button{font-size:14px}
+.game-status>span{font-size:12px}
+.first-game-guide .guide-heading{font-size:12px}
+.first-game-guide .guide-heading span{font-size:10px}
+.first-game-guide li b{font-size:13px}
+.first-game-guide li span{font-size:13px;line-height:1.55}
+.centre-stats article span,.history-heading>span{font-size:11px}
+.centre-summary{font-size:13px}
+.match-summary{font-size:13px}
+.match-summary b{font-size:14px}
+.match-review,.empty-history p{font-size:14px;line-height:1.65}
+.personalization-heading>span{font-size:11px}
+.personalization-grid>label{font-size:12px;letter-spacing:.1em}
+.preference-options button,.preference-sound button{font-size:13px;min-height:40px}
+.personality-note{font-size:13px;line-height:1.6}
+.challenge-meta{font-size:12px}
+.challenge-hint,.challenge-success{font-size:14px;line-height:1.65}
+.challenge-actions{font-size:13px}
+.challenge-actions button{font-size:13px;min-height:40px}
+.replay-heading p{font-size:11px}
+.replay-close,.replay-status{font-size:13px}
+.replay-timeline{font-size:11px}
+.replay-timeline-ends{font-size:10px}
+.replay-controls button,.replay-open{font-size:13px;min-height:42px}
+.replay-controls>span{font-size:11px}
+.move-history-toggle strong{font-size:16px}
+.move-history-toggle small{font-size:12px}
+.move-history-toggle>span:last-child{font-size:13px}
+.move-history-list li{font-size:13px}
+.move-history-list em{font-size:10px}
+:where(button,a,input,[role="slider"]){-webkit-tap-highlight-color:transparent}
+.game-controls button,.replay-controls button,.preference-options button,.preference-sound button{min-height:44px}
+@media(max-width:760px){
+  body{font-size:15px}
+  .site-header{height:auto;min-height:70px;padding:14px 5%;gap:12px}
+  nav{gap:14px;margin-left:0}
+  nav a{font-size:13px}
+  .hero{padding:76px 7% 78px;gap:36px}
+  .hero-sub{font-size:16px}
+  .hero-note{font-size:12px}
+  .play-section{padding:65px 7% 75px}
+  .play-card{padding:24px 22px}
+  .rules-section{padding:70px 8%}
+  .daily-promo p{font-size:15px}
+  .challenge-card{padding:20px}
+  .match-summary{font-size:13px}
+  .personalization-grid>label{font-size:12px}
+}
+@media(max-width:600px){
+  .brand{font-size:14px}
+  .site-header{flex-wrap:wrap}
+  nav{order:3;width:100%;justify-content:space-between;padding-top:8px}
+  nav a{font-size:13px}
+  .hero{padding-top:58px}
+  .hero h1{font-size:clamp(42px,12vw,54px)}
+  .hero-actions{gap:18px;flex-wrap:wrap}
+  .hero-note{margin-top:35px}
+  .board-wrap{padding:13px 12px 10px}
+  .board-top,.board-bottom{font-size:10px}
+  .play-cards{grid-template-columns:1fr}
+  .play-card{min-height:220px}
+  .section-heading{align-items:flex-start;gap:10px;flex-direction:column}
+  .section-heading h2{font-size:32px}
+  .game-layout{padding-left:4%;padding-right:4%}
+  .game-intro h1{font-size:clamp(40px,11vw,50px)}
+  .game-intro>p{font-size:15px}
+  .game-settings label{font-size:12px}
+  .game-controls{gap:8px}
+  .game-controls button{font-size:13px;min-height:44px}
+  .game-status .status-player{font-size:18px}
+  .game-status>span{font-size:11px}
+  .game-legend{font-size:11px}
+  .first-game-guide li b,.first-game-guide li span{font-size:13px}
+  .centre-stats article span{font-size:11px}
+  .match-summary{font-size:13px}
+  .personalization-grid{grid-template-columns:1fr 1fr}
+  .personalization-grid>label{font-size:11px}
+  .preference-options button,.preference-sound button{font-size:12px;padding:9px 8px}
+  .challenge-meta{font-size:11px;gap:10px}
+  .challenge-layout{gap:16px}
+  .challenge-card h2{font-size:23px}
+  .challenge-card>p,.challenge-hint,.challenge-success{font-size:14px}
+  .replay-panel{padding:15px}
+  .replay-heading h2{font-size:22px}
+  .replay-controls button{font-size:12px;min-height:42px}
+}
+@media(max-width:380px){
+  .personalization-grid{grid-template-columns:1fr}
+  .game-controls button{flex:1 1 42%}
+  .replay-board{min-width:290px}
+  .replay-controls button{padding:8px 7px}
+}

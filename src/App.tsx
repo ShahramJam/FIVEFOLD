@@ -127,20 +127,43 @@ function BoardPreview() {
   return <div className="board-wrap"><div className="board-top"><span>QUICK PREVIEW</span><span className="turn"><i className={turn} /> {turn === 'black' ? 'BLACK' : 'WHITE'} TO MOVE</span></div><div className="board" role="grid" aria-label="Interactive Gomoku board preview">{Array.from({ length: 11 }, (_, r) => Array.from({ length: 11 }, (_, c) => { const color = occupied.get(r + ':' + c); return <button key={r + ':' + c} className="intersection" role="gridcell" aria-label={`Row ${r + 1}, column ${c + 1}${color ? ', ' + color : ''}`} onClick={() => play(r, c)}>{color && <i className={color} />}</button>; }))}</div><div className="board-bottom"><span>11 × 11 PREVIEW</span><button onClick={() => { setMoves(previewMoves); setTurn('black'); }}>RESET BOARD ↺</button></div></div>;
 }
 
-function playMoveSound(player: Player, winning = false) {
+let sharedAudioContext: AudioContext | null = null;
+
+function getMoveAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined' || typeof window.AudioContext === 'undefined') return null;
   try {
-    const context = new window.AudioContext();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = 'sine';
-    oscillator.frequency.value = winning ? 660 : player === 'black' ? 220 : 285;
-    gain.gain.setValueAtTime(0.0001, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(winning ? 0.12 : 0.055, context.currentTime + 0.012);
-    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + (winning ? 0.42 : 0.16));
-    oscillator.connect(gain); gain.connect(context.destination);
-    oscillator.start(); oscillator.stop(context.currentTime + (winning ? 0.44 : 0.18));
-    oscillator.onended = () => { void context.close(); };
-  } catch { /* Audio is an optional enhancement; gameplay never depends on it. */ }
+    sharedAudioContext ??= new window.AudioContext();
+    return sharedAudioContext.state === 'closed' ? null : sharedAudioContext;
+  } catch { return null; }
+}
+
+function resumeMoveAudio(): Promise<void> {
+  const context = getMoveAudioContext();
+  if (!context || context.state === 'running') return Promise.resolve();
+  return context.resume().catch(() => undefined);
+}
+
+function playMoveSound(player: Player, winning = false) {
+  const context = getMoveAudioContext();
+  if (!context) return;
+  void resumeMoveAudio().then(() => {
+    if (context.state !== 'running') return;
+    try {
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      const duration = winning ? 0.42 : 0.16;
+      oscillator.type = 'sine';
+      oscillator.frequency.value = winning ? 660 : player === 'black' ? 220 : 285;
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(winning ? 0.12 : 0.055, context.currentTime + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + duration);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start();
+      oscillator.stop(context.currentTime + duration + 0.02);
+      oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+    } catch { /* Audio is optional; gameplay never depends on it. */ }
+  });
 }
 
 function Game({ onExit, initialMode, preferences }: { onExit: () => void; initialMode: 'local' | 'ai'; preferences: Preferences }) {
@@ -161,6 +184,17 @@ function Game({ onExit, initialMode, preferences }: { onExit: () => void; initia
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const completedRef = useRef(false);
+
+  useEffect(() => {
+    if (!soundEnabled) return;
+    const unlock = () => { void resumeMoveAudio(); };
+    window.addEventListener('pointerdown', unlock);
+    window.addEventListener('keydown', unlock);
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [soundEnabled]);
 
   useEffect(() => {
     if (startedAt === null || winner || draw) return;
@@ -227,7 +261,7 @@ function Game({ onExit, initialMode, preferences }: { onExit: () => void; initia
     <section className="game-layout">
       <div className="game-intro"><div className="eyebrow">THE BOARD IS YOURS</div><h1>Make your<br/><em>next move.</em></h1><p>Connect five or more stones in a line. Horizontal, vertical, or diagonal.</p><div className="first-game-guide" aria-label="How to play in three steps"><div className="guide-heading">NEW TO GOMOKU? <span>THREE QUICK STEPS</span></div><ol><li><b>Place a stone</b><span>Choose any empty intersection.</span></li><li><b>Build your line</b><span>Connect your stones and watch for your opponent’s threats.</span></li><li><b>Make five</b><span>Five or more in a row wins — across, down or diagonally.</span></li></ol></div>
         <div className="game-settings"><label>BOARD SIZE</label><div className="segmented">{[15,19].map(n => <button key={n} className={size === n ? 'selected' : ''} onClick={() => chooseSize(n)}>{n} × {n}</button>)}</div><label>FIRST PLAYER</label><div className="segmented"><button className={starting === 'black' ? 'selected' : ''} onClick={() => chooseStarting('black')}>● Black</button><button className={starting === 'white' ? 'selected' : ''} onClick={() => chooseStarting('white')}>○ White</button></div>{mode === 'ai' && <><label>AI DIFFICULTY</label><div className="segmented">{(['easy', 'medium', 'hard'] as Difficulty[]).map(level => <button key={level} className={difficulty === level ? 'selected' : ''} onClick={() => setDifficulty(level)}>{level[0].toUpperCase() + level.slice(1)}</button>)}</div><label>AI PERSONALITY</label><div className="segmented personality-options">{(['balanced', 'aggressive', 'defensive'] as Personality[]).map(style => <button key={style} className={personality === style ? 'selected' : ''} onClick={() => setPersonality(style)}>{style[0].toUpperCase() + style.slice(1)}</button>)}</div><p className="personality-note">{personality === 'aggressive' ? 'Prioritises pressure, initiative and creating threats.' : personality === 'defensive' ? 'Prioritises safety, blocking threats and resilient positions.' : 'A measured mix of attack, defence and flexible play.'}</p></>}</div>
-        <div className="game-controls"><button onClick={undo} disabled={!!winner || draw || !history.length || (mode === 'ai' && history.length === 1 && history[0].player === 'white')}><Undo2 size={15}/> Undo move</button><button onClick={() => reset()}><RotateCcw size={15}/> Restart</button><button className="sound-toggle" onClick={() => setSoundEnabled(value => !value)} aria-pressed={soundEnabled} aria-label={soundEnabled ? 'Mute game sounds' : 'Enable game sounds'}>{soundEnabled ? <Volume2 size={15}/> : <VolumeX size={15}/>} {soundEnabled ? 'Sound on' : 'Sound off'}</button></div>
+        <div className="game-controls"><button onClick={undo} disabled={!!winner || draw || !history.length || (mode === 'ai' && history.length === 1 && history[0].player === 'white')}><Undo2 size={15}/> Undo move</button><button onClick={() => reset()}><RotateCcw size={15}/> Restart</button><button className="sound-toggle" onClick={() => { const next = !soundEnabled; setSoundEnabled(next); if (next) void resumeMoveAudio(); }} aria-pressed={soundEnabled} aria-label={soundEnabled ? 'Mute game sounds' : 'Enable game sounds'}>{soundEnabled ? <Volume2 size={15}/> : <VolumeX size={15}/>} {soundEnabled ? 'Sound on' : 'Sound off'}</button></div>
         <button className="setup-link" onClick={() => setSetupOpen(!setupOpen)} aria-expanded={setupOpen} aria-controls="game-setup-note">{setupOpen ? 'Hide' : 'Show'} setup note</button>
       </div>
       <div className="game-board-panel">
