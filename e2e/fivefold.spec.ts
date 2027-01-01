@@ -101,7 +101,7 @@ test('local game records history and supports undo', async ({ page }) => {
   await board.getByRole('gridcell', { name: 'Row 1, column 1, empty' }).click();
   await board.getByRole('gridcell', { name: 'Row 2, column 1, empty' }).click();
   await expect(page.getByText('2 / 225 MOVES')).toBeVisible();
-  await page.getByRole('button', { name: /View \+/ }).click();
+  await page.getByRole('button', { name: /View \\+/ }).click();
   await expect(page.locator('.move-history-list')).toBeVisible();
   await page.getByRole('button', { name: /Undo move/i }).click();
   await expect(page.getByText('1 / 225 MOVES')).toBeVisible();
@@ -146,6 +146,30 @@ test('preference controls retain their selected appearance after reload', async 
     .locator('button')
     .nth(1);
   await expect(reloadedDark).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('production PWA manifest and service worker are available', async ({ page }) => {
+  const manifestLink = page.locator('link[rel="manifest"]');
+  await expect(manifestLink).toHaveAttribute('href', '/FIVEFOLD/manifest.webmanifest');
+  const response = await page.request.get('/manifest.webmanifest');
+  expect(response.ok()).toBeTruthy();
+  const manifest = await response.json();
+  expect(manifest.start_url).toBe('/FIVEFOLD/');
+  expect(manifest.scope).toBe('/FIVEFOLD/');
+  await page.waitForFunction(async () => {
+    const registrations = await navigator.serviceWorker.getRegistrations();
+    return registrations.some(registration => new URL(registration.scope).pathname === '/FIVEFOLD/');
+  });
+});
+
+test('cached app shell remains available after going offline', async ({ page, context }, testInfo) => {
+  test.skip(!testInfo.project.name.includes('chromium'), 'Offline smoke test runs in Chromium profiles.');
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await page.reload();
+  await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: /Five in a row.*Infinite possibilities/i })).toBeVisible();
 });
 
 test('homepage has no serious or critical automated accessibility violations', async ({ page }) => {
