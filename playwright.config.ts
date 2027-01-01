@@ -22,6 +22,14 @@ export default defineConfig({
       use: { ...devices['Pixel 7'] },
     },
     {
+      name: 'mobile-small-chromium',
+      use: { ...devices['iPhone SE'] },
+    },
+    {
+      name: 'tablet-chromium',
+      use: { ...devices['iPad (gen 7)'] },
+    },
+    {
       name: 'desktop-firefox',
       use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } },
     },
@@ -36,6 +44,10 @@ export default defineConfig({
     {
       name: 'mobile-webkit',
       use: { ...devices['iPhone 13'] },
+    },
+    {
+      name: 'large-mobile-webkit',
+      use: { ...devices['iPhone 15'] },
     },
   ],
   webServer: {

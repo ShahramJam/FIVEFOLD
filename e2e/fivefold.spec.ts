@@ -31,11 +31,74 @@ test('homepage and game board do not overflow the viewport horizontally', async 
   expect(game.scrollWidth).toBeLessThanOrEqual(game.clientWidth + 1);
 });
 
-test('local game accepts moves, records history and supports undo', async ({ page }) => {
+test('responsive viewport sweep keeps homepage and game board within the screen', async ({ page }) => {
+  const viewports = [
+    { width: 320, height: 740 },
+    { width: 360, height: 800 },
+    { width: 375, height: 812 },
+    { width: 390, height: 844 },
+    { width: 430, height: 932 },
+    { width: 768, height: 1024 },
+    { width: 1024, height: 768 },
+    { width: 1440, height: 900 },
+  ];
+
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
+    const dimensions = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(
+      dimensions.scrollWidth,
+      `Homepage overflows at ${viewport.width}x${viewport.height}`,
+    ).toBeLessThanOrEqual(dimensions.clientWidth + 1);
+  }
+
+  await page.getByRole('button', { name: /Play Gomoku/i }).click();
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport);
+    const dimensions = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(
+      dimensions.scrollWidth,
+      `Game view overflows at ${viewport.width}x${viewport.height}`,
+    ).toBeLessThanOrEqual(dimensions.clientWidth + 1);
+  }
+});
+
+test('landscape mobile layout keeps the game board inside the viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.getByRole('button', { name: /Play Gomoku/i }).click();
+  const board = page.getByRole('grid', { name: '15 by 15 Gomoku board' });
+  await expect(board).toBeVisible();
+  const bounds = await board.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.x).toBeGreaterThanOrEqual(0);
+  expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(845);
+});
+
+test('local game accepts touch or pointer moves and supports undo', async ({ page }, testInfo) => {
+  await page.getByRole('button', { name: /Play Gomoku/i }).click();
+  const board = page.getByRole('grid', { name: '15 by 15 Gomoku board' });
+  const firstCell = board.getByRole('gridcell', { name: 'Row 1, column 1, empty' });
+  if (testInfo.project.use.hasTouch) {
+    await firstCell.tap();
+  } else {
+    await firstCell.click();
+  }
+  await expect(page.getByText('White to move')).toBeVisible();
+  await expect(page.getByText('1 / 225 MOVES')).toBeVisible();
+  await page.getByRole('button', { name: /Undo move/i }).click();
+  await expect(page.getByText('0 / 225 MOVES')).toBeVisible();
+});
+
+test('local game records history and supports undo', async ({ page }) => {
   await page.getByRole('button', { name: /Play Gomoku/i }).click();
   const board = page.getByRole('grid', { name: '15 by 15 Gomoku board' });
   await board.getByRole('gridcell', { name: 'Row 1, column 1, empty' }).click();
-  await expect(page.getByText('White to move')).toBeVisible();
   await board.getByRole('gridcell', { name: 'Row 2, column 1, empty' }).click();
   await expect(page.getByText('2 / 225 MOVES')).toBeVisible();
   await page.getByRole('button', { name: /View \+/ }).click();
@@ -53,6 +116,10 @@ test('AI game exposes board size, difficulty and personality settings', async ({
   await expect(page.getByRole('button', { name: 'Aggressive' })).toBeVisible();
   await page.getByRole('button', { name: '19 × 19' }).click();
   await expect(page.getByRole('grid', { name: '19 by 19 Gomoku board' })).toBeVisible();
+  const bounds = await page.getByRole('grid', { name: '19 by 19 Gomoku board' }).boundingBox();
+  const viewport = page.viewportSize();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.width).toBeLessThanOrEqual((viewport?.width ?? 0) + 1);
 });
 
 test('daily challenge opens and has an interactive puzzle board', async ({ page }) => {
@@ -62,7 +129,7 @@ test('daily challenge opens and has an interactive puzzle board', async ({ page 
   await expect(page.getByRole('button', { name: /Reset puzzle/i })).toBeVisible();
 });
 
-test('preference controls expose accessible selected state', async ({ page }) => {
+test('preference controls retain their selected appearance after reload', async ({ page }) => {
   const preferences = page.getByRole('region', { name: 'Personalise Fivefold' });
   await expect(preferences).toBeVisible();
   const appearance = preferences.locator('.personalization-grid > label').nth(2);
@@ -71,6 +138,14 @@ test('preference controls expose accessible selected state', async ({ page }) =>
   await expect(light).toHaveAttribute('aria-pressed', 'true');
   await dark.click();
   await expect(dark).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  const reloadedDark = page
+    .getByRole('region', { name: 'Personalise Fivefold' })
+    .locator('.personalization-grid > label')
+    .nth(2)
+    .locator('button')
+    .nth(1);
+  await expect(reloadedDark).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('homepage has no serious or critical automated accessibility violations', async ({ page }) => {
@@ -80,5 +155,3 @@ test('homepage has no serious or critical automated accessibility violations', a
   const serious = results.violations.filter(item => item.impact === 'serious' || item.impact === 'critical');
   expect(serious, serious.map(item => `${item.id}: ${item.help}`).join('\n')).toEqual([]);
 });
-
-// Keep the preference test selectors aligned with the rendered Appearance controls.
