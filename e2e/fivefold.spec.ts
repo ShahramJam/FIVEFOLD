@@ -151,7 +151,7 @@ test('preference controls retain their selected appearance after reload', async 
 test('production PWA manifest and service worker are available', async ({ page }) => {
   const manifestLink = page.locator('link[rel="manifest"]');
   await expect(manifestLink).toHaveAttribute('href', '/FIVEFOLD/manifest.webmanifest');
-  const response = await page.request.get('/manifest.webmanifest');
+  const response = await page.request.get(new URL('manifest.webmanifest', page.url()).toString());
   expect(response.ok()).toBeTruthy();
   const manifest = await response.json();
   expect(manifest.start_url).toBe('/FIVEFOLD/');
