@@ -91,48 +91,71 @@ function rankedMoves(board: Board, player: Player): Move[] {
 function chooseHardMove(board: Board, player: Player, options: Move[]): Move {
   const opponent = other(player);
 
-  // Check every legal candidate for a true fork before beam pruning. A fork
-  // creates at least two distinct immediate winning moves on the next turn.
+  // A real fork creates at least two distinct immediate winning continuations.
+  // Check all legal moves before narrowing the search beam.
   for (const move of options) {
     const next = board.map(line => [...line]);
     next[move.row][move.col] = player;
     if (winningMoves(next, player).length >= 2) return move;
   }
 
-  // A small beam keeps look-ahead responsive even on a busy 19x19 board.
-  const beam = options.slice(0, 8);
+  // Search a compact set of strong moves and plausible opponent replies.
+  // The limits keep the search responsive on both supported board sizes.
+  const beam = options.slice(0, 10);
   let best = beam[0];
   let bestValue = -Infinity;
+  const occupied = board.reduce((sum, line) => sum + line.filter(Boolean).length, 0);
+  const centre = (board.length - 1) / 2;
 
   for (const move of beam) {
-    const next = board.map(line => [...line]);
-    next[move.row][move.col] = player;
-    if (lineScore(next, move.row, move.col, player) >= 1_000_000) return move;
+    const afterMove = board.map(line => [...line]);
+    afterMove[move.row][move.col] = player;
+    if (lineScore(afterMove, move.row, move.col, player) >= 1_000_000) return move;
 
-    // Reward moves that create two separate winning continuations (a fork).
-    const ownWinningReplies = winningMoves(next, player).length;
-    const opponentWinningReplies = winningMoves(next, opponent).length;
-    const replies = rankedMoves(next, opponent).slice(0, 8);
-    let strongestReply = 0;
-    let opponentForks = 0;
+    const ownWinningReplies = winningMoves(afterMove, player).length;
+    const opponentWinningReplies = winningMoves(afterMove, opponent).length;
+    const ownForkBonus = ownWinningReplies >= 2 ? 220_000 : 0;
+    const forcedLossPenalty = opponentWinningReplies > 0
+      ? 1_200_000 + opponentWinningReplies * 120_000
+      : 0;
 
-    for (const reply of replies) {
-      const afterReply = next.map(line => [...line]);
+    // When the board is still sparse, favour compact, central development.
+    const distanceFromCentre = Math.abs(centre - move.row) + Math.abs(centre - move.col);
+    const openingBonus = occupied <= 4 ? Math.max(0, 5 - distanceFromCentre) * 90 : 0;
+
+    const opponentReplies = rankedMoves(afterMove, opponent).slice(0, 7);
+    let worstReply = -Infinity;
+
+    for (const reply of opponentReplies) {
+      const afterReply = afterMove.map(line => [...line]);
       afterReply[reply.row][reply.col] = opponent;
+
       if (lineScore(afterReply, reply.row, reply.col, opponent) >= 1_000_000) {
-        strongestReply = 1_000_000;
-        break;
+        worstReply = Math.max(worstReply, 1_200_000);
+        continue;
       }
-      strongestReply = Math.max(strongestReply, reply.score);
-      if (winningMoves(afterReply, opponent).length >= 2) opponentForks++;
+
+      const opponentWinsNext = winningMoves(afterReply, opponent).length;
+      const ourWinsNext = winningMoves(afterReply, player).length;
+      const opponentFork = opponentWinsNext >= 2 ? 220_000 : 0;
+
+      // A forcing continuation is more valuable than a merely attractive shape.
+      if (ourWinsNext > 0) {
+        worstReply = Math.max(worstReply, reply.score - 180_000);
+        continue;
+      }
+
+      // A shallow third ply estimates whether we retain a useful follow-up
+      // after the opponent's strongest candidate response.
+      const ourContinuations = rankedMoves(afterReply, player).slice(0, 4);
+      const bestContinuation = ourContinuations[0]?.score ?? 0;
+      const replyValue = reply.score + opponentFork + (opponentWinsNext > 0 ? 1_000_000 : 0)
+        - bestContinuation * 0.42;
+      worstReply = Math.max(worstReply, replyValue);
     }
 
-    const forkBonus = ownWinningReplies >= 2 ? 180_000 : 0;
-    const forcedLossPenalty = opponentWinningReplies > 0
-      ? 1_000_000 + opponentWinningReplies * 100_000
-      : 0;
-    const forkPenalty = opponentForks > 0 ? 160_000 : 0;
-    const value = move.score + forkBonus - forcedLossPenalty - forkPenalty - strongestReply * 0.72;
+    const value = move.score + ownForkBonus + openingBonus - forcedLossPenalty
+      - (Number.isFinite(worstReply) ? worstReply * 0.68 : 0);
     if (value > bestValue) {
       bestValue = value;
       best = move;
