@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 
 test('homepage renders key navigation and play choices', async ({ page }) => {
   await expect(page.getByRole('heading', { name: /Five in a row.*Infinite possibilities/i })).toBeVisible();
-  await expect(page.getByRole('link', { name: /How to play/i })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Discover the rules/i })).toBeVisible();
   await expect(page.getByRole('button', { name: /Game centre/i })).toBeVisible();
   await expect(page.getByRole('button', { name: /Daily challenge/i })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'How will you play?' })).toBeVisible();
@@ -39,7 +39,7 @@ test('local game accepts moves, records history and supports undo', async ({ pag
   await board.getByRole('gridcell', { name: 'Row 2, column 1, empty' }).click();
   await expect(page.getByText('2 / 225 MOVES')).toBeVisible();
   await page.getByRole('button', { name: /View \+/ }).click();
-  await expect(page.getByRole('list', { name: '' })).toBeVisible();
+  await expect(page.locator('.move-history-list')).toBeVisible();
   await page.getByRole('button', { name: /Undo move/i }).click();
   await expect(page.getByText('1 / 225 MOVES')).toBeVisible();
 });
