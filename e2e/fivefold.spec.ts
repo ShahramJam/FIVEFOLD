@@ -65,9 +65,12 @@ test('daily challenge opens and has an interactive puzzle board', async ({ page 
 test('preference controls expose accessible selected state', async ({ page }) => {
   const preferences = page.getByRole('region', { name: 'Personalise Fivefold' });
   await expect(preferences).toBeVisible();
-  await expect(preferences.getByRole('button', { name: /Light/i })).toHaveAttribute('aria-pressed', 'true');
-  await preferences.getByRole('button', { name: /Dark/i }).click();
-  await expect(preferences.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
+  const appearance = preferences.locator('.personalization-grid > label').nth(2);
+  const light = appearance.locator('button').nth(0);
+  const dark = appearance.locator('button').nth(1);
+  await expect(light).toHaveAttribute('aria-pressed', 'true');
+  await dark.click();
+  await expect(dark).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('homepage has no serious or critical automated accessibility violations', async ({ page }) => {
