@@ -65,8 +65,8 @@ test('daily challenge opens and has an interactive puzzle board', async ({ page 
 test('preference controls expose accessible selected state', async ({ page }) => {
   const preferences = page.getByRole('region', { name: 'Personalise Fivefold' });
   await expect(preferences).toBeVisible();
-  await expect(preferences.getByRole('button', { name: 'Light' })).toHaveAttribute('aria-pressed', 'true');
-  await preferences.getByRole('button', { name: 'Dark' }).click();
+  await expect(preferences.getByRole('button', { name: /Light/i })).toHaveAttribute('aria-pressed', 'true');
+  await preferences.getByRole('button', { name: /Dark/i }).click();
   await expect(preferences.getByRole('button', { name: 'Dark' })).toHaveAttribute('aria-pressed', 'true');
 });
 
