@@ -121,6 +121,7 @@ function Game({ onExit, initialMode, preferences }: { onExit: () => void; initia
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
   const [personality, setPersonality] = useState<Personality>('balanced');
   const [setupOpen, setSetupOpen] = useState(true);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [draw, setDraw] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(preferences.sound);
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -202,6 +203,17 @@ function Game({ onExit, initialMode, preferences }: { onExit: () => void; initia
         <div className="game-board-scroll"><div className="game-board" style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))`, backgroundSize: `calc(100% / ${size - 1}) calc(100% / ${size - 1})` }} role="grid" aria-label={`${size} by ${size} Gomoku board`}>{board.map((line,r) => line.map((cell,c) => { const last = history[history.length - 1]; const isLastMove = last?.row === r && last?.col === c; return <button key={r + ':' + c} className={`game-point ${isLastMove ? 'last-move' : ''}`} role="gridcell" aria-label={`Row ${r+1}, column ${c+1}${cell ? ', ' + cell + (isLastMove ? ', last move' : '') : ', empty'}`} disabled={!!winner || draw || !!cell || (mode === 'ai' && turn === 'white')} onClick={() => place(r,c)}>{cell && <i className={`stone ${cell} ${winningCells.includes(r+':'+c) ? 'winning' : ''}`} />}</button>; }))}</div></div>
         <div className="game-legend"><span><i className="black"/> BLACK</span><span><i className="white"/> WHITE</span><span>FREESTYLE · 5 OR MORE</span></div>
       </div>
+      <section className="move-history" aria-label="Match move history">
+        <button className="move-history-toggle" onClick={() => setHistoryOpen(value => !value)} aria-expanded={historyOpen} aria-controls="move-history-list">
+          <span><strong>Move history</strong><small>{history.length} {history.length === 1 ? 'move' : 'moves'} played</small></span>
+          <span>{historyOpen ? 'Hide −' : 'View +'}</span>
+        </button>
+        {historyOpen && <ol id="move-history-list" className="move-history-list" aria-live="polite">
+          {history.length === 0 ? <li className="move-history-empty">Moves will appear here as the game unfolds.</li> : history.map((move, index) => <li key={index} className={index === history.length - 1 ? 'current' : ''}>
+            <span>{index + 1}</span><i className={move.player}/><b>{move.player === 'black' ? 'Black' : 'White'}</b><span>R{move.row + 1}, C{move.col + 1}</span>{index === history.length - 1 && <em>Latest</em>}
+          </li>)}
+        </ol>}
+      </section>
     </section>
     {setupOpen && <div className="setup-note" id="game-setup-note" role="note"><strong>Game setup</strong><span>Choose a board size and who moves first. Changes start a fresh game. You are Black and Fivefold AI is White. Choose who moves first and set the AI difficulty; changing the board or first player starts a fresh game.</span><button onClick={() => setSetupOpen(false)}>Got it</button></div>}
   </main>;
