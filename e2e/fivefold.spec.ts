@@ -148,6 +148,32 @@ test('preference controls retain their selected appearance after reload', async 
   await expect(reloadedDark).toHaveAttribute('aria-pressed', 'true');
 });
 
+
+test('game setup exposes selected controls and accurate starting-player guidance', async ({ page }) => {
+  await page.getByRole('button', { name: /Challenge the AI/i }).click();
+  const boardSize = page.getByRole('group', { name: 'Board size' });
+  await expect(boardSize.getByRole('button', { name: '15 × 15' })).toHaveAttribute('aria-pressed', 'true');
+  await boardSize.getByRole('button', { name: '19 × 19' }).click();
+  await expect(boardSize.getByRole('button', { name: '19 × 19' })).toHaveAttribute('aria-pressed', 'true');
+
+  const firstPlayer = page.getByRole('group', { name: 'First player' });
+  await firstPlayer.getByRole('button', { name: /White/ }).click();
+  await expect(firstPlayer.getByRole('button', { name: /White/ })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#game-setup-note')).toContainText('Fivefold AI is Black and you are White.');
+
+  const difficulty = page.getByRole('group', { name: 'AI difficulty' });
+  await difficulty.getByRole('button', { name: 'Hard' }).click();
+  await expect(difficulty.getByRole('button', { name: 'Hard' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('game centre presents a helpful first-match empty state', async ({ page }) => {
+  await page.getByRole('button', { name: /Game centre/i }).click();
+  await expect(page.getByRole('heading', { name: 'Recent matches' })).toBeVisible();
+  await expect(page.getByText('Your first match is waiting.')).toBeVisible();
+  await page.getByRole('button', { name: 'Explore Fivefold' }).click();
+  await expect(page.getByRole('heading', { name: /Five in a row.*Infinite possibilities/i })).toBeVisible();
+});
+
 test('production PWA manifest and service worker are available', async ({ page }) => {
   const manifestLink = page.locator('link[rel="manifest"]');
   await expect(manifestLink).toHaveAttribute('href', '/FIVEFOLD/manifest.webmanifest');
