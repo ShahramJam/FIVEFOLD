@@ -484,3 +484,50 @@ nav a,.header-cta{font-size:14px}
 
 /* Keep the strengthened muted-text palette readable in dark appearance too. */
 .appearance-dark .eyebrow,.appearance-dark .hero-sub,.appearance-dark .hero-note,.appearance-dark .hero-index,.appearance-dark .board-top,.appearance-dark .board-bottom,.appearance-dark .board-bottom button,.appearance-dark .section-heading p,.appearance-dark .rules-section>p,.appearance-dark footer>span,.appearance-dark .personalization-heading>span,.appearance-dark .personalization-grid>label{color:#c4beb2}
+
+
+/* Fivefold 2.13 — calm, consistent interaction polish */
+:where(button, a) {
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+:where(button, a):focus-visible {
+  outline: 3px solid var(--copper, #b87943);
+  outline-offset: 3px;
+}
+:where(button):not(:disabled) {
+  cursor: pointer;
+}
+.site-header .centre-cta,
+.site-header .header-cta,
+.hero-actions .button,
+.daily-promo button {
+  min-height: 44px;
+}
+#play, #how, #about {
+  scroll-margin-top: 24px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .play-card:not(:disabled):hover {
+    border-color: var(--copper);
+    box-shadow: 0 10px 28px #20211f12;
+    transform: translateY(-2px);
+  }
+  .play-card {
+    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  }
+  .text-link:hover,
+  nav a:hover {
+    color: var(--copper);
+  }
+  .game-controls button:not(:disabled):hover,
+  .replay-controls button:not(:disabled):hover,
+  .preference-options button:hover,
+  .preference-sound button:hover {
+    border-color: var(--copper);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button, a), .play-card {
+    transition: none !important;
+  }
+}
