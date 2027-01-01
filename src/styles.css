@@ -221,3 +221,18 @@ button:disabled{opacity:.55}
 .game-board-scroll{overscroll-behavior:contain}
 @media(max-width:420px){.game-layout{padding-left:3%;padding-right:3%}.game-board-panel{padding:7px}.game-legend{gap:7px;flex-wrap:wrap;font-size:10px}.game-status{align-items:flex-start;flex-wrap:wrap}.game-controls{gap:6px}.game-controls button{flex:1;justify-content:center;padding:11px 8px;font-size:12px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+
+/* Fivefold 2.1 — calm first-game guidance */
+.first-game-guide{margin-top:24px;padding:17px 16px;border:1px solid var(--stone);background:#fff}
+.guide-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--ink);font-size:10px;font-weight:700;letter-spacing:.1em}
+.guide-heading span{color:#898477;font-size:8px;letter-spacing:.08em}
+.first-game-guide ol{list-style:none;padding:0;margin:13px 0 0;display:grid;gap:11px;counter-reset:guide}
+.first-game-guide li{counter-increment:guide;display:grid;grid-template-columns:22px 1fr;column-gap:8px;align-items:start}
+.first-game-guide li:before{content:counter(guide,decimal-leading-zero);grid-row:span 2;color:var(--copper);font-size:10px;font-weight:700;padding-top:1px}
+.first-game-guide li b{font-size:11px;color:var(--ink)}
+.first-game-guide li span{font-size:10px;line-height:1.5;color:#777267;margin-top:2px}
+.appearance-dark .first-game-guide{background:#30312d;border-color:#484840}
+.appearance-dark .first-game-guide li span{color:#b9b5aa}
+@media(prefers-color-scheme:dark){.appearance-system .first-game-guide{background:#30312d;border-color:#484840}.appearance-system .first-game-guide li span{color:#b9b5aa}}
+@media(max-width:850px){.first-game-guide{max-width:520px;margin-top:20px}}
