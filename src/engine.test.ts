@@ -39,3 +39,11 @@ describe('getWinner', () => {
     expect(getWinner(board, 5, 6, 'black')).toBe(false);
   });
 });
+
+
+describe('board input safety', () => {
+  it('supports both production board sizes', () => { expect(createBoard(15)).toHaveLength(15); expect(createBoard(19)).toHaveLength(19); });
+  it.each([0, 4, 26, 15.5, Number.NaN])('rejects invalid board size %s', (size) => { expect(() => createBoard(size)).toThrow(RangeError); });
+  it('returns false for out-of-range or mismatched last moves', () => { const board = createBoard(15); board[7][7] = 'black'; expect(getWinner(board, -1, 7, 'black')).toBe(false); expect(getWinner(board, 7, 15, 'black')).toBe(false); expect(getWinner(board, 7, 7, 'white')).toBe(false); });
+  it('detects a win at the edge of a 19 by 19 board', () => { const board = createBoard(19); for (let col = 0; col < 5; col++) board[0][col] = 'white'; expect(getWinner(board, 0, 4, 'white')).toBe(true); });
+});
