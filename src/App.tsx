@@ -273,6 +273,12 @@ export default function App() {
   const [screen, setScreen] = useState<'home' | 'game' | 'centre' | 'challenge'>('home');
   const [mode, setMode] = useState<'local' | 'ai'>('local');
   const [preferences, setPreferences] = useState<Preferences>(readPreferences);
+  useEffect(() => {
+    if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
+    void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`, { scope: import.meta.env.BASE_URL }).catch(() => {
+      // Offline support is an enhancement; the game remains usable if registration fails.
+    });
+  }, []);
   useEffect(() => { savePreferences(preferences); }, [preferences]);
   function start(nextMode: 'local' | 'ai') { setMode(nextMode); setScreen('game'); window.scrollTo({ top: 0, behavior: 'instant' }); }
   if (screen === 'game') return <Game onExit={() => setScreen('home')} initialMode={mode} preferences={preferences} />;
