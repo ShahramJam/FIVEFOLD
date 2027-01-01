@@ -287,3 +287,12 @@ button:disabled{opacity:.55}
 .appearance-dark .replay-controls button{border-color:#66665d;color:var(--ink)}
 @media(prefers-color-scheme:dark){.appearance-system .replay-panel{background:#30312d;border-color:#484840}.appearance-system .replay-heading h2,.appearance-system .replay-status strong{color:var(--ink)}.appearance-system .replay-controls button{border-color:#66665d;color:var(--ink)}}
 @media(max-width:600px){.replay-panel{padding:16px;margin-top:28px}.replay-heading{align-items:flex-start}.replay-heading h2{font-size:23px}.replay-board{min-width:320px}.replay-controls{gap:6px}.replay-controls button{padding:9px 8px;font-size:11px}.replay-controls>span{order:-1;width:100%;text-align:center;padding:5px 0}}
+
+
+/* Fivefold 2.5 — precise, keyboard-friendly match replay */
+.replay-timeline{display:grid;gap:8px;width:min(100%,680px);margin:18px auto 4px;color:#898477;font-size:9px;font-weight:700;letter-spacing:.12em}
+.replay-timeline input{width:100%;margin:0;accent-color:var(--copper);cursor:pointer;min-height:24px}
+.replay-timeline-ends{display:flex;justify-content:space-between;font-size:8px;letter-spacing:.1em}
+.appearance-dark .replay-timeline{color:#b9b5aa}
+@media(prefers-color-scheme:dark){.appearance-system .replay-timeline{color:#b9b5aa}}
+@media(max-width:600px){.replay-timeline{margin-top:14px}.replay-timeline input{min-height:30px}}
