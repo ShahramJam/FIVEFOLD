@@ -457,3 +457,27 @@ nav a,.header-cta{font-size:14px}
     font-weight:700;
   }
 }
+
+
+/* QA accessibility pass — strengthen muted text contrast without changing layout. */
+.eyebrow,
+.personalization-heading > span,
+.personalization-grid > label,
+.section-heading p,
+#how > p,
+#about > span:nth-child(2),
+.play-card:not(.dark-card) .card-kicker,
+.play-card:not(.dark-card) > p {
+  color: #625d53;
+}
+.daily-promo .eyebrow {
+  color: #c9c3b8;
+}
+.appearance-dark .eyebrow,
+.appearance-dark .personalization-heading > span,
+.appearance-dark .personalization-grid > label,
+.appearance-dark .section-heading p,
+.appearance-dark #how > p,
+.appearance-dark #about > span:nth-child(2) {
+  color: #c4beb2;
+}
