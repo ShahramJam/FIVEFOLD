@@ -40,3 +40,40 @@ button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.42}
 .setup-note{max-width:1280px;margin:-20px auto 40px;padding:14px 5%;display:flex;gap:15px;align-items:center;color:#777267;font-size:10px}
 .setup-note strong{color:var(--ink);white-space:nowrap}.setup-note button{margin-left:auto;border:0;background:none;text-decoration:underline;font-size:10px}
 @media(max-width:850px){.game-layout{grid-template-columns:1fr;gap:25px;padding:35px 5%}.game-intro h1{font-size:38px}.game-settings{max-width:430px}.game-board-panel{padding:10px}.game-board{width:100%;min-width:440px}.game-board-scroll{margin:0 -2px}.game-header{padding:0 4%}.game-header .brand{display:none}.setup-note{padding:14px 5%;align-items:flex-start;flex-wrap:wrap}}
+
+
+/* Accessibility and game-piece contrast refinement */
+.game-header{height:82px}
+.back-button{font-size:14px}
+.game-mode-label{font-size:11px}
+.game-layout{max-width:1380px;grid-template-columns:300px minmax(0,1fr);gap:64px;padding-top:64px}
+.game-intro h1{font-size:clamp(48px,4vw,56px)}
+.game-intro>p{font-size:15px;line-height:1.75}
+.game-settings label{font-size:11px}
+.segmented button{font-size:13px;padding:11px 7px}
+.game-controls button{font-size:13px;padding:12px 13px}
+.setup-link{font-size:13px}
+.game-status{padding-bottom:18px}
+.status-player{font-size:17px}
+.status-player i{width:13px;height:13px}
+.game-status>span{font-size:10px}
+.game-legend{font-size:10px;padding-top:17px}
+.game-legend i{width:10px;height:10px}
+.setup-note{font-size:12px;line-height:1.55}
+.setup-note button{font-size:12px}
+.stone{width:82%;height:82%;max-width:37px;max-height:37px;box-shadow:0 2px 3px #0004, inset 0 1px 0 #ffffff20}
+.stone.black{background:#171817;border:1px solid #080909}
+.stone.white{background:#fff;border:1.5px solid #b8b5ad;box-shadow:0 2px 3px #0003,inset 0 1px 0 #fff}
+@media(max-width:850px){
+ .game-layout{grid-template-columns:1fr;gap:28px;padding-top:38px}
+ .game-intro h1{font-size:44px}
+ .game-intro>p{font-size:15px}
+ .game-settings label{font-size:11px}
+ .segmented button{font-size:13px}
+ .game-controls button{font-size:13px}
+ .game-board-panel{padding:12px}
+ .game-status{padding:4px 2px 14px}
+ .status-player{font-size:16px}
+ .game-status>span,.game-legend{font-size:10px}
+ .setup-note{font-size:12px}
+}
