@@ -54,6 +54,21 @@ describe('chooseAiMove', () => {
     expect([row, col]).toEqual([7, 7]);
   });
 
+  it('supports all three strategic personalities and returns legal moves', () => {
+    const board = createBoard(15);
+    board[7][7] = 'black';
+    board[7][8] = 'white';
+    board[8][7] = 'black';
+    for (const personality of ['balanced', 'aggressive', 'defensive'] as const) {
+      const [row, col] = chooseAiMove(board, 'white', 'hard', personality);
+      expect(row).toBeGreaterThanOrEqual(0);
+      expect(row).toBeLessThan(15);
+      expect(col).toBeGreaterThanOrEqual(0);
+      expect(col).toBeLessThan(15);
+      expect(board[row][col]).toBeNull();
+    }
+  });
+
   it('finds an immediate diagonal win', () => {
     const board = createBoard(15);
     for (let i = 3; i < 7; i++) board[i][i] = 'black';
