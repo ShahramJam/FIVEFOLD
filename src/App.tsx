@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowUpRight, Bot, ChevronRight, CircleHelp, RotateCcw, Undo2, Users, Volume2, VolumeX } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Bot, ChevronRight, CircleHelp, RotateCcw, SkipBack, SkipForward, Undo2, Users, Volume2, VolumeX } from 'lucide-react';
 import { Board, createBoard, getWinner, Player } from './engine';
 import { chooseAiMove, Difficulty, Personality } from './ai';
 
@@ -61,8 +61,20 @@ function saveCompletedMatch(match: MatchRecord) {
 function GameCentre({ onBack, preferences }: { onBack: () => void; preferences: Preferences }) {
   const [data] = useState<GameCentreData>(() => readGameCentre());
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [replay, setReplay] = useState<MatchRecord | null>(null);
+  const [replayIndex, setReplayIndex] = useState(0);
   const total = data.wins + data.losses + data.draws;
   const winRate = data.wins + data.losses ? Math.round(data.wins / (data.wins + data.losses) * 100) : 0;
+  const replayBoard = replay ? (() => {
+    const next = createBoard(replay.size);
+    replay.moves.slice(0, replayIndex).forEach(move => { next[move.row][move.col] = move.player; });
+    return next;
+  })() : null;
+  function openReplay(match: MatchRecord) {
+    setReplay(match);
+    setReplayIndex(0);
+    setExpanded(match.id);
+  }
   return <main className={`centre-page theme-${preferences.theme} stones-${preferences.stones} ${preferences.appearance === 'dark' ? 'appearance-dark' : preferences.appearance === 'system' ? 'appearance-system' : ''}`}>
     <header className="game-header"><button className="back-button" onClick={onBack}><ArrowLeft size={16}/> Back to Fivefold</button><Brand /><span className="game-mode-label">YOUR GAME CENTRE</span></header>
     <section className="centre-content">
@@ -72,7 +84,13 @@ function GameCentre({ onBack, preferences }: { onBack: () => void; preferences: 
       </div>
       <div className="centre-summary"><span>{total} completed AI {total === 1 ? 'match' : 'matches'}</span><span>{data.localGames} local {data.localGames === 1 ? 'game' : 'games'}</span></div>
       <div className="history-heading"><div><div className="eyebrow">THE RECORD</div><h2>Recent matches</h2></div><span>LAST 50 MATCHES</span></div>
-      {data.matches.length === 0 ? <div className="empty-history"><strong>Your first match is waiting.</strong><p>Play against Fivefold AI or a friend. Completed matches will appear here.</p><button onClick={onBack}>Explore Fivefold</button></div> : <div className="match-list">{data.matches.map(match => <article className="match-item" key={match.id}><button className="match-summary" onClick={() => setExpanded(expanded === match.id ? null : match.id)}><b>{match.mode === 'local' ? (match.result === 'black' ? 'Black wins' : match.result === 'white' ? 'White wins' : 'Draw') : match.result === 'win' ? 'Victory' : match.result === 'loss' ? 'Defeat' : 'Draw'}</b><span>{match.mode === 'ai' ? 'VS FIVEFOLD AI' : 'LOCAL TWO PLAYER'}</span><span>{match.size} × {match.size}</span><span>{match.moves.length} moves</span><span>{new Date(match.date).toLocaleDateString()}</span><span>{expanded === match.id ? '−' : '+'}</span></button>{expanded === match.id && <div className="match-review"><p>{match.moves.length} moves played in {Math.floor(match.duration / 60)}:{String(match.duration % 60).padStart(2, '0')}.</p><ol>{match.moves.map((move, index) => <li key={index}><b>{index + 1}.</b> {move.player === 'black' ? 'Black' : 'White'} — row {move.row + 1}, column {move.col + 1}</li>)}</ol></div>}</article>)}</div>}
+      {data.matches.length === 0 ? <div className="empty-history"><strong>Your first match is waiting.</strong><p>Play against Fivefold AI or a friend. Completed matches will appear here.</p><button onClick={onBack}>Explore Fivefold</button></div> : <div className="match-list">{data.matches.map(match => <article className="match-item" key={match.id}><button className="match-summary" onClick={() => expanded === match.id ? (setExpanded(null), setReplay(null)) : openReplay(match)} aria-expanded={expanded === match.id}><b>{match.mode === 'local' ? (match.result === 'black' ? 'Black wins' : match.result === 'white' ? 'White wins' : 'Draw') : match.result === 'win' ? 'Victory' : match.result === 'loss' ? 'Defeat' : 'Draw'}</b><span>{match.mode === 'ai' ? 'VS FIVEFOLD AI' : 'LOCAL TWO PLAYER'}</span><span>{match.size} × {match.size}</span><span>{match.moves.length} moves</span><span>{new Date(match.date).toLocaleDateString()}</span><span>{expanded === match.id ? '−' : '+'}</span></button>{expanded === match.id && <div className="match-review"><p>{match.moves.length} moves played in {Math.floor(match.duration / 60)}:{String(match.duration % 60).padStart(2, '0')}.</p><button className="replay-open" onClick={() => openReplay(match)}>Replay this match <ArrowRight size={14}/></button><ol>{match.moves.map((move, index) => <li key={index}><b>{index + 1}.</b> {move.player === 'black' ? 'Black' : 'White'} — row {move.row + 1}, column {move.col + 1}</li>)}</ol></div>}</article>)}</div>}
+      {replay && replayBoard && <section className="replay-panel" aria-label="Match replay">
+        <div className="replay-heading"><div><div className="eyebrow">MATCH REPLAY</div><h2>Every move, revisited.</h2><p>{replay.mode === 'ai' ? 'VS FIVEFOLD AI' : 'LOCAL TWO PLAYER'} · {replay.size} × {replay.size}</p></div><button className="replay-close" onClick={() => { setReplay(null); setExpanded(null); }}>Close replay</button></div>
+        <div className="replay-status" aria-live="polite"><span>{replayIndex === 0 ? 'Starting position' : `Move ${replayIndex} · ${replay.moves[replayIndex - 1].player === 'black' ? 'Black' : 'White'}`}</span><strong>{replayIndex} / {replay.moves.length}</strong></div>
+        <div className="replay-board-scroll"><div className="game-board replay-board" style={{ gridTemplateColumns: `repeat(${replay.size}, minmax(0, 1fr))`, backgroundSize: `calc(100% / ${replay.size - 1}) calc(100% / ${replay.size - 1})` }} role="grid" aria-label={`Replay board, move ${replayIndex} of ${replay.moves.length}`}>{replayBoard.map((line, row) => line.map((cell, col) => { const last = replayIndex > 0 ? replay.moves[replayIndex - 1] : null; const isLast = last?.row === row && last?.col === col; return <div key={row + ':' + col} className={`replay-point ${isLast ? 'last-move' : ''}`} role="gridcell" aria-label={`Row ${row + 1}, column ${col + 1}${cell ? ', ' + cell : ', empty'}`}>{cell && <i className={`stone ${cell}`}/>}</div>; }))}</div></div>
+        <div className="replay-controls"><button onClick={() => setReplayIndex(0)} disabled={replayIndex === 0} aria-label="Go to first move"><SkipBack size={16}/> First</button><button onClick={() => setReplayIndex(index => Math.max(0, index - 1))} disabled={replayIndex === 0} aria-label="Previous move"><ArrowLeft size={16}/> Previous</button><span>MOVE {replayIndex} OF {replay.moves.length}</span><button onClick={() => setReplayIndex(index => Math.min(replay.moves.length, index + 1))} disabled={replayIndex === replay.moves.length} aria-label="Next move">Next <ArrowRight size={16}/></button><button onClick={() => setReplayIndex(replay.moves.length)} disabled={replayIndex === replay.moves.length} aria-label="Go to final position">Final <SkipForward size={16}/></button></div>
+      </section>}
     </section>
   </main>;
 }
