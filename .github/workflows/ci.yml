@@ -18,7 +18,20 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
-      - name: Run tests
+      - name: Run unit tests
         run: npm test
       - name: Build production bundle
         run: npm run build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: Run desktop and mobile browser tests
+        run: npm run test:e2e
+      - name: Upload Playwright report and failure screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fivefold-playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
