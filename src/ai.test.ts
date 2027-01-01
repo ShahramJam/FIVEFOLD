@@ -38,6 +38,7 @@ describe('chooseAiMove', () => {
   it('finds an immediate diagonal win', () => {
     const board = createBoard(15);
     for (let i = 3; i < 7; i++) board[i][i] = 'black';
-    expect(chooseAiMove(board, 'black', 'hard')).toEqual([7, 7]);
+    const [row, col] = chooseAiMove(board, 'black', 'hard');
+    expect([[2, 2], [7, 7]]).toContainEqual([row, col]);
   });
 });
