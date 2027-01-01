@@ -19,7 +19,7 @@ export default defineConfig({
     },
     {
       name: 'mobile-chromium',
-      use: { ...devices['Pixel 7'], browserName: 'chromium', defaultBrowserType: 'chromium' as never },
+      use: { ...devices['Pixel 7'] },
     },
   ],
   webServer: {
