@@ -1,0 +1,19 @@
+{
+  "name": "Fivefold — Gomoku",
+  "short_name": "Fivefold",
+  "description": "Five in a row. Infinite possibilities. Play Fivefold, a modern Gomoku game.",
+  "start_url": "/FIVEFOLD/",
+  "scope": "/FIVEFOLD/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f3ee",
+  "theme_color": "#f5f3ee",
+  "icons": [
+    {
+      "src": "/FIVEFOLD/icons/fivefold.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
