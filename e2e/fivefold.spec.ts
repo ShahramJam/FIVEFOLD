@@ -80,3 +80,5 @@ test('homepage has no serious or critical automated accessibility violations', a
   const serious = results.violations.filter(item => item.impact === 'serious' || item.impact === 'critical');
   expect(serious, serious.map(item => `${item.id}: ${item.help}`).join('\n')).toEqual([]);
 });
+
+// Keep the preference test selectors aligned with the rendered Appearance controls.
