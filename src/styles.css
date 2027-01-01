@@ -236,3 +236,28 @@ button:disabled{opacity:.55}
 .appearance-dark .first-game-guide li span{color:#b9b5aa}
 @media(prefers-color-scheme:dark){.appearance-system .first-game-guide{background:#30312d;border-color:#484840}.appearance-system .first-game-guide li span{color:#b9b5aa}}
 @media(max-width:850px){.first-game-guide{max-width:520px;margin-top:20px}}
+
+
+/* Fivefold 2.3 — quiet, accessible in-game move history */
+.move-history{grid-column:2;min-width:0;margin-top:-42px;border-top:1px solid var(--stone)}
+.move-history-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;padding:15px 2px;border:0;background:transparent;color:var(--ink);text-align:left;cursor:pointer}
+.move-history-toggle>span:first-child{display:grid;gap:3px}
+.move-history-toggle strong{font:700 15px 'Manrope',sans-serif}
+.move-history-toggle small{font-size:11px;color:#898477}
+.move-history-toggle>span:last-child{font-size:12px;color:#87542e}
+.move-history-list{list-style:none;padding:0;margin:0 0 12px;max-height:230px;overflow:auto;border:1px solid var(--stone);background:#fff}
+.move-history-list li{display:grid;grid-template-columns:28px 12px 1fr auto auto;gap:10px;align-items:center;padding:9px 12px;border-bottom:1px solid #eeece6;font-size:12px;color:#777267}
+.move-history-list li:last-child{border-bottom:0}
+.move-history-list li.current{background:#b8794310;color:var(--ink)}
+.move-history-list li>span:first-child{font-variant-numeric:tabular-nums;color:#898477}
+.move-history-list li>span:nth-last-child(2){font-variant-numeric:tabular-nums}
+.move-history-list b{font-weight:600}
+.move-history-list em{font-size:9px;font-style:normal;color:#87542e;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.move-history-list i{width:10px;height:10px;border-radius:50%;background:#20211f}
+.move-history-list i.white{background:#fff;border:1px solid #aaa}
+.move-history-empty{display:block!important;color:#898477!important;padding:16px!important}
+.appearance-dark .move-history-list{background:#30312d;border-color:#484840}
+.appearance-dark .move-history-list li{border-color:#484840;color:#b9b5aa}
+.appearance-dark .move-history-list li.current{color:#f5f3ee;background:#b8794320}
+@media(prefers-color-scheme:dark){.appearance-system .move-history-list{background:#30312d;border-color:#484840}.appearance-system .move-history-list li{border-color:#484840;color:#b9b5aa}.appearance-system .move-history-list li.current{color:#f5f3ee;background:#b8794320}}
+@media(max-width:850px){.move-history{grid-column:1;margin-top:-8px}.move-history-list li{grid-template-columns:24px 12px 1fr auto auto;gap:7px;padding:9px 8px;font-size:11px}}
