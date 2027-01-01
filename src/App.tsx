@@ -28,7 +28,7 @@ function saveCompletedMatch(match: MatchRecord) {
   try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch { /* Optional storage. */ }
 }
 function GameCentre({ onBack }: { onBack: () => void }) {
-  const [data, setData] = useState<GameCentreData>(() => readGameCentre());
+  const [data] = useState<GameCentreData>(() => readGameCentre());
   const [expanded, setExpanded] = useState<string | null>(null);
   const total = data.wins + data.losses + data.draws;
   const winRate = data.wins + data.losses ? Math.round(data.wins / (data.wins + data.losses) * 100) : 0;
