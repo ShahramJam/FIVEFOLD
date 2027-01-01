@@ -440,3 +440,20 @@ nav a,.header-cta{font-size:14px}
  .play-section .section-heading h2{font-size:32px}
  .personalization{padding-top:32px}
 }
+
+
+/* Fivefold 2.9 — selected-control contrast in dark appearance */
+.appearance-dark .segmented button.selected{
+  background:#f5f3ee;
+  border:1px solid #f5f3ee;
+  color:#20211f;
+  font-weight:700;
+}
+@media(prefers-color-scheme:dark){
+  .appearance-system .segmented button.selected{
+    background:#f5f3ee;
+    border:1px solid #f5f3ee;
+    color:#20211f;
+    font-weight:700;
+  }
+}
