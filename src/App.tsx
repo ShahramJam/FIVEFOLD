@@ -75,6 +75,20 @@ function GameCentre({ onBack, preferences }: { onBack: () => void; preferences: 
     setReplayIndex(0);
     setExpanded(match.id);
   }
+  useEffect(() => {
+    if (!replay) return;
+    function handleReplayKeys(event: KeyboardEvent) {
+      const target = event.target;
+      if (target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+      if (event.key === 'ArrowLeft') { event.preventDefault(); setReplayIndex(index => Math.max(0, index - 1)); }
+      else if (event.key === 'ArrowRight') { event.preventDefault(); setReplayIndex(index => Math.min(replay.moves.length, index + 1)); }
+      else if (event.key === 'Home') { event.preventDefault(); setReplayIndex(0); }
+      else if (event.key === 'End') { event.preventDefault(); setReplayIndex(replay.moves.length); }
+      else if (event.key === 'Escape') { setReplay(null); setExpanded(null); }
+    }
+    window.addEventListener('keydown', handleReplayKeys);
+    return () => window.removeEventListener('keydown', handleReplayKeys);
+  }, [replay]);
   return <main className={`centre-page theme-${preferences.theme} stones-${preferences.stones} ${preferences.appearance === 'dark' ? 'appearance-dark' : preferences.appearance === 'system' ? 'appearance-system' : ''}`}>
     <header className="game-header"><button className="back-button" onClick={onBack}><ArrowLeft size={16}/> Back to Fivefold</button><Brand /><span className="game-mode-label">YOUR GAME CENTRE</span></header>
     <section className="centre-content">
@@ -89,6 +103,7 @@ function GameCentre({ onBack, preferences }: { onBack: () => void; preferences: 
         <div className="replay-heading"><div><div className="eyebrow">MATCH REPLAY</div><h2>Every move, revisited.</h2><p>{replay.mode === 'ai' ? 'VS FIVEFOLD AI' : 'LOCAL TWO PLAYER'} · {replay.size} × {replay.size}</p></div><button className="replay-close" onClick={() => { setReplay(null); setExpanded(null); }}>Close replay</button></div>
         <div className="replay-status" aria-live="polite"><span>{replayIndex === 0 ? 'Starting position' : `Move ${replayIndex} · ${replay.moves[replayIndex - 1].player === 'black' ? 'Black' : 'White'}`}</span><strong>{replayIndex} / {replay.moves.length}</strong></div>
         <div className="replay-board-scroll"><div className="game-board replay-board" style={{ gridTemplateColumns: `repeat(${replay.size}, minmax(0, 1fr))`, backgroundSize: `calc(100% / ${replay.size - 1}) calc(100% / ${replay.size - 1})` }} role="grid" aria-label={`Replay board, move ${replayIndex} of ${replay.moves.length}`}>{replayBoard.map((line, row) => line.map((cell, col) => { const last = replayIndex > 0 ? replay.moves[replayIndex - 1] : null; const isLast = last?.row === row && last?.col === col; return <div key={row + ':' + col} className={`replay-point ${isLast ? 'last-move' : ''}`} role="gridcell" aria-label={`Row ${row + 1}, column ${col + 1}${cell ? ', ' + cell : ', empty'}`}>{cell && <i className={`stone ${cell}`}/>}</div>; }))}</div></div>
+        <label className="replay-timeline"><span>MOVE TIMELINE</span><input type="range" min={0} max={replay.moves.length} step={1} value={replayIndex} onChange={event => setReplayIndex(Number(event.target.value))} aria-label="Replay move timeline" aria-valuetext={replayIndex === 0 ? 'Starting position' : `Move ${replayIndex} of ${replay.moves.length}`} /><span className="replay-timeline-ends"><span>START</span><span>FINISH</span></span></label>
         <div className="replay-controls"><button onClick={() => setReplayIndex(0)} disabled={replayIndex === 0} aria-label="Go to first move"><SkipBack size={16}/> First</button><button onClick={() => setReplayIndex(index => Math.max(0, index - 1))} disabled={replayIndex === 0} aria-label="Previous move"><ArrowLeft size={16}/> Previous</button><span>MOVE {replayIndex} OF {replay.moves.length}</span><button onClick={() => setReplayIndex(index => Math.min(replay.moves.length, index + 1))} disabled={replayIndex === replay.moves.length} aria-label="Next move">Next <ArrowRight size={16}/></button><button onClick={() => setReplayIndex(replay.moves.length)} disabled={replayIndex === replay.moves.length} aria-label="Go to final position">Final <SkipForward size={16}/></button></div>
       </section>}
     </section>
