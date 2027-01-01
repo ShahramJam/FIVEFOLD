@@ -150,3 +150,8 @@ button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.42}
 .empty-history p{font-size:13px;color:#777267}
 .empty-history button{border:1px solid var(--copper);background:transparent;color:#87542e;padding:9px 13px;border-radius:3px;font:inherit;font-size:12px}
 @media(max-width:760px){.centre-content{padding:52px 7% 75px}.centre-stats{grid-template-columns:repeat(2,1fr);gap:8px}.centre-stats article{padding:17px;min-height:98px}.centre-stats article strong{font-size:29px}.centre-summary{flex-wrap:wrap;padding-bottom:35px}.history-heading h2{font-size:25px}.history-heading>span{font-size:8px}.match-summary{grid-template-columns:1fr auto;gap:7px;padding:15px 4px}.match-summary span:nth-of-type(1),.match-summary span:nth-of-type(2),.match-summary span:nth-of-type(3){display:none}.match-review ol{columns:1}.nav-centre{display:none}}
+
+
+/* Fivefold AI 5.0 — personality selection */
+.personality-options{margin-bottom:8px}
+.personality-note{font-size:11px;line-height:1.55;color:#827b70;margin:8px 0 0;max-width:330px}

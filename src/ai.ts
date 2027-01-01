@@ -1,6 +1,7 @@
 import { Board, Player } from './engine';
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
+export type Personality = 'balanced' | 'aggressive' | 'defensive';
 
 type Position = { row: number; col: number };
 type Move = Position & { score: number };
@@ -71,7 +72,7 @@ function winningMoves(board: Board, player: Player): Position[] {
   });
 }
 
-function scoreMove(board: Board, move: Position, player: Player): number {
+function scoreMove(board: Board, move: Position, player: Player, personality: Personality = 'balanced'): number {
   const next = board.map(line => [...line]);
   next[move.row][move.col] = player;
   const attack = lineScore(next, move.row, move.col, player);
@@ -79,16 +80,18 @@ function scoreMove(board: Board, move: Position, player: Player): number {
   const defence = lineScore(next, move.row, move.col, other(player));
   const centre = (board.length - 1) / 2;
   const centrality = board.length - Math.abs(centre - move.row) - Math.abs(centre - move.col);
-  return attack + defence * 0.96 + centrality;
+  const attackWeight = personality === 'aggressive' ? 1.24 : personality === 'defensive' ? 0.88 : 1;
+  const defenceWeight = personality === 'defensive' ? 1.28 : personality === 'aggressive' ? 0.78 : 0.96;
+  return attack * attackWeight + defence * defenceWeight + centrality;
 }
 
-function rankedMoves(board: Board, player: Player): Move[] {
+function rankedMoves(board: Board, player: Player, personality: Personality = 'balanced'): Move[] {
   return candidates(board)
-    .map(move => ({ ...move, score: scoreMove(board, move, player) }))
+    .map(move => ({ ...move, score: scoreMove(board, move, player, personality) }))
     .sort((a, b) => b.score - a.score);
 }
 
-function chooseHardMove(board: Board, player: Player, options: Move[]): Move {
+function chooseHardMove(board: Board, player: Player, options: Move[], personality: Personality): Move {
   const opponent = other(player);
 
   // A real fork creates at least two distinct immediate winning continuations.
@@ -123,7 +126,7 @@ function chooseHardMove(board: Board, player: Player, options: Move[]): Move {
     const distanceFromCentre = Math.abs(centre - move.row) + Math.abs(centre - move.col);
     const openingBonus = occupied <= 4 ? Math.max(0, 5 - distanceFromCentre) * 90 : 0;
 
-    const opponentReplies = rankedMoves(afterMove, opponent).slice(0, 7);
+    const opponentReplies = rankedMoves(afterMove, opponent, personality === 'aggressive' ? 'balanced' : personality).slice(0, 7);
     let worstReply = -Infinity;
 
     for (const reply of opponentReplies) {
@@ -147,15 +150,17 @@ function chooseHardMove(board: Board, player: Player, options: Move[]): Move {
 
       // A shallow third ply estimates whether we retain a useful follow-up
       // after the opponent's strongest candidate response.
-      const ourContinuations = rankedMoves(afterReply, player).slice(0, 4);
+      const ourContinuations = rankedMoves(afterReply, player, personality).slice(0, 4);
       const bestContinuation = ourContinuations[0]?.score ?? 0;
       const replyValue = reply.score + opponentFork + (opponentWinsNext > 0 ? 1_000_000 : 0)
         - bestContinuation * 0.42;
       worstReply = Math.max(worstReply, replyValue);
     }
 
-    const value = move.score + ownForkBonus + openingBonus - forcedLossPenalty
-      - (Number.isFinite(worstReply) ? worstReply * 0.68 : 0);
+    const replyWeight = personality === 'defensive' ? 0.9 : personality === 'aggressive' ? 0.52 : 0.68;
+    const forkWeight = personality === 'aggressive' ? 1.3 : personality === 'defensive' ? 0.9 : 1;
+    const value = move.score + ownForkBonus * forkWeight + openingBonus - forcedLossPenalty
+      - (Number.isFinite(worstReply) ? worstReply * replyWeight : 0);
     if (value > bestValue) {
       bestValue = value;
       best = move;
@@ -164,9 +169,9 @@ function chooseHardMove(board: Board, player: Player, options: Move[]): Move {
   return best;
 }
 
-export function chooseAiMove(board: Board, player: Player, difficulty: Difficulty): [number, number] {
+export function chooseAiMove(board: Board, player: Player, difficulty: Difficulty, personality: Personality = 'balanced'): [number, number] {
   const opponent = other(player);
-  const options = rankedMoves(board, player);
+  const options = rankedMoves(board, player, personality);
   if (!options.length) throw new Error('No legal moves remain.');
 
   // Never miss a win. Block a single immediate threat directly; Hard evaluates
@@ -184,7 +189,7 @@ export function chooseAiMove(board: Board, player: Player, difficulty: Difficult
     const pool = options.slice(0, Math.min(2, options.length));
     selected = pool[Math.floor(Math.random() * pool.length)];
   } else if (difficulty === 'hard') {
-    selected = chooseHardMove(board, player, options);
+    selected = chooseHardMove(board, player, options, personality);
   } else {
     selected = options[0];
   }
