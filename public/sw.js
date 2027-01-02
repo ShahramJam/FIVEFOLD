@@ -1,4 +1,5 @@
-const CACHE_NAME = 'fivefold-shell-v1';
+const CACHE_PREFIX = 'fivefold-';
+const CACHE_NAME = `${CACHE_PREFIX}shell-v2`;
 const APP_ROOT = new URL('./', self.registration.scope);
 const SHELL_FILES = [
   new URL('./', self.registration.scope).href,
@@ -17,7 +18,11 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
+      .then(keys => Promise.all(
+        keys
+          .filter(key => key.startsWith(CACHE_PREFIX) && key !== CACHE_NAME)
+          .map(key => caches.delete(key))
+      ))
       .then(() => self.clients.claim())
   );
 });
