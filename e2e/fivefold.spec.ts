@@ -23,7 +23,7 @@ test('homepage and game board do not overflow the viewport horizontally', async 
   expect(home.scrollWidth).toBeLessThanOrEqual(home.clientWidth + 1);
 
   await page.getByRole('button', { name: /Play Gomoku/i }).click();
-  await expect(page.getByRole('grid', { name: '15 by 15 Gomoku board' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '15 by 15 Gomoku board' })).toBeVisible();
   const game = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
     clientWidth: document.documentElement.clientWidth,
@@ -72,7 +72,7 @@ test('responsive viewport sweep keeps homepage and game board within the screen'
 test('landscape mobile layout keeps the game board inside the viewport', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.getByRole('button', { name: /Play Gomoku/i }).click();
-  const board = page.getByRole('grid', { name: '15 by 15 Gomoku board' });
+  const board = page.getByRole('group', { name: '15 by 15 Gomoku board' });
   await expect(board).toBeVisible();
   const bounds = await board.boundingBox();
   expect(bounds).not.toBeNull();
@@ -82,8 +82,8 @@ test('landscape mobile layout keeps the game board inside the viewport', async (
 
 test('local game accepts touch or pointer moves and supports undo', async ({ page }, testInfo) => {
   await page.getByRole('button', { name: /Play Gomoku/i }).click();
-  const board = page.getByRole('grid', { name: '15 by 15 Gomoku board' });
-  const firstCell = board.getByRole('gridcell', { name: 'Row 1, column 1, empty' });
+  const board = page.getByRole('group', { name: '15 by 15 Gomoku board' });
+  const firstCell = board.getByRole('button', { name: 'Row 1, column 1, empty' });
   if (testInfo.project.use.hasTouch) {
     await firstCell.tap();
   } else {
@@ -97,9 +97,9 @@ test('local game accepts touch or pointer moves and supports undo', async ({ pag
 
 test('local game records history and supports undo', async ({ page }) => {
   await page.getByRole('button', { name: /Play Gomoku/i }).click();
-  const board = page.getByRole('grid', { name: '15 by 15 Gomoku board' });
-  await board.getByRole('gridcell', { name: 'Row 1, column 1, empty' }).click();
-  await board.getByRole('gridcell', { name: 'Row 2, column 1, empty' }).click();
+  const board = page.getByRole('group', { name: '15 by 15 Gomoku board' });
+  await board.getByRole('button', { name: 'Row 1, column 1, empty' }).click();
+  await board.getByRole('button', { name: 'Row 2, column 1, empty' }).click();
   await expect(page.getByText('2 / 225 MOVES')).toBeVisible();
   await page.locator('.move-history-toggle').click();
   await expect(page.locator('.move-history-list')).toBeVisible();
@@ -115,8 +115,8 @@ test('AI game exposes board size, difficulty and personality settings', async ({
   await expect(page.getByRole('button', { name: 'Hard' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Aggressive' })).toBeVisible();
   await page.getByRole('button', { name: '19 × 19' }).click();
-  await expect(page.getByRole('grid', { name: '19 by 19 Gomoku board' })).toBeVisible();
-  const bounds = await page.getByRole('grid', { name: '19 by 19 Gomoku board' }).boundingBox();
+  await expect(page.getByRole('group', { name: '19 by 19 Gomoku board' })).toBeVisible();
+  const bounds = await page.getByRole('group', { name: '19 by 19 Gomoku board' }).boundingBox();
   const viewport = page.viewportSize();
   expect(bounds).not.toBeNull();
   expect(bounds!.width).toBeLessThanOrEqual((viewport?.width ?? 0) + 1);
