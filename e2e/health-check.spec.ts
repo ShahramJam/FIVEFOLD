@@ -43,7 +43,7 @@ test('service worker is served from the app scope and isolates its cache namespa
 
 test('game board has no serious or critical automated accessibility violations', async ({ page }) => {
   await page.getByRole('button', { name: /Play Gomoku/i }).click();
-  await expect(page.getByRole('grid', { name: '15 by 15 Gomoku board' })).toBeVisible();
+  await expect(page.getByRole('group', { name: '15 by 15 Gomoku board' })).toBeVisible();
 
   const results = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
