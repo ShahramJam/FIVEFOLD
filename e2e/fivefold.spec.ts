@@ -125,7 +125,7 @@ test('AI game exposes board size, difficulty and personality settings', async ({
 test('daily challenge opens and has an interactive puzzle board', async ({ page }) => {
   await page.getByRole('button', { name: /Daily challenge/i }).click();
   await expect(page.getByRole('heading', { name: /One move.*One solution/i })).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Daily Gomoku puzzle' })).toBeVisible();
+  await expect(page.getByRole('grid', { name: 'Daily Gomoku puzzle' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Reset puzzle/i })).toBeVisible();
 });
 
