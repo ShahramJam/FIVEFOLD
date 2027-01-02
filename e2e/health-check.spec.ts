@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+});
+
 test('PWA manifest has a stable identity and an in-scope icon', async ({ page }) => {
   const manifestUrl = new URL('manifest.webmanifest', page.url()).toString();
   const response = await page.request.get(manifestUrl);
